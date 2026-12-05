@@ -57,6 +57,7 @@ Done: DB password now comes from `${DB_PASSWORD}`. Still to do: rotate the DB pa
 | Bean Validation | Implemented | |
 | Global exception handling | Implemented | `ResponseStatusException` not handled yet |
 | Pagination, sorting, filtering (Specifications) | Implemented | |
+| Stable page DTO (`PageResponse<T>` record) | Implemented (Claude-written) | 2026-11-23: `GET /api/incidents` returns `PageResponse.from(page)` instead of raw `Page`. Concepts: `record`, generics `<T>`, static factory `from()`. Service still returns `Page` (mapping to the API shape happens in the web layer). Quiz pending |
 | JPA / Hibernate basics | Implemented | |
 | Lazy vs eager, N+1 | Implemented (Claude-written) · quiz ✅ | 2026-11-22: `Incident.service` → `LAZY` + `@EntityGraph(attributePaths = "service")` on `findAll(spec, pageable)`. Quiz answer good. Still to do: count queries before/after in the logs yourself; `open-in-view` + `LazyInitializationException`; `@EntityGraph` vs `JOIN FETCH` |
 | `@Transactional`, propagation, rollback | Implemented (Claude-written) · quiz ✅ | Added to `IncidentService` + `MonitoredServiceService.deleteService` on 2026-11-21. Proxy mechanism answered well (2026-11-22). Dirty-checking experiment pending; propagation/rollback rules not studied yet |

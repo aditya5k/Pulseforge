@@ -3,10 +3,11 @@ package com.aditya.pulseforge.dto;
 import com.aditya.pulseforge.enums.IncidentSeverity;
 import com.aditya.pulseforge.enums.IncidentStatus;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
-public class IncidentResponse {
-
+public class IncidentResponse implements Serializable {
+    private static final long serialVersionUID = 1L;
     private Integer id;
     private String title;
     private String description;

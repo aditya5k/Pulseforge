@@ -3,6 +3,7 @@ package com.aditya.pulseforge.controller;
 
 import com.aditya.pulseforge.dto.IncidentRequest;
 import com.aditya.pulseforge.dto.IncidentResponse;
+import com.aditya.pulseforge.dto.PageResponse;
 import com.aditya.pulseforge.enums.IncidentSeverity;
 import com.aditya.pulseforge.enums.IncidentStatus;
 import com.aditya.pulseforge.service.IncidentService;
@@ -41,7 +42,7 @@ public class IncidentController {
 
     // GET ALL INCIDENTS WITH FILTERING, PAGINATION AND SORTING
     @GetMapping
-    public ResponseEntity<Page<IncidentResponse>> getAllIncidents(
+    public ResponseEntity<PageResponse<IncidentResponse>> getAllIncidents(
             @RequestParam(required = false) IncidentSeverity severity,
             @RequestParam(required = false) IncidentStatus status,
             @RequestParam(required = false) String environment,
@@ -52,13 +53,14 @@ public class IncidentController {
                     direction = Sort.Direction.DESC
             ) Pageable pageable) {
 
-        return ResponseEntity.ok(
-                incidentService.getAllIncidents(
-                        severity,
-                        status,
-                        environment,
-                        serviceId,
-                        pageable));
+        Page<IncidentResponse> page = incidentService.getAllIncidents(
+                severity,
+                status,
+                environment,
+                serviceId,
+                pageable);
+
+        return ResponseEntity.ok(PageResponse.from(page));
     }
 
     // GET INCIDENT BY ID

@@ -13,6 +13,9 @@ import com.aditya.pulseforge.repository.IncidentRepository;
 import com.aditya.pulseforge.repository.MonitoredServiceRepository;
 import com.aditya.pulseforge.specification.IncidentSpecification;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -75,6 +78,7 @@ public class IncidentService {
 
     // GET INCIDENT BY ID
     @Transactional(readOnly = true)
+    @Cacheable(value = "incidents", key = "#id")
     public IncidentResponse getIncidentById(Integer id) {
 
         Incident incident = incidentRepository.findById(id)
@@ -87,6 +91,7 @@ public class IncidentService {
 
     // UPDATE INCIDENT
     @Transactional
+    @CachePut(value = "incidents", key = "#id")
     public IncidentResponse updateIncident(
             Integer id,
             IncidentRequest request) {
@@ -113,6 +118,7 @@ public class IncidentService {
 
     // DELETE INCIDENT
     @Transactional
+    @CacheEvict(value = "incidents", key = "#id")
     public void deleteIncident(Integer id) {
 
         Incident incident = incidentRepository.findById(id)
