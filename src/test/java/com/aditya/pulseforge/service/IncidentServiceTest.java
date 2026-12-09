@@ -6,6 +6,7 @@ import com.aditya.pulseforge.dto.IncidentResponse;
 import com.aditya.pulseforge.entity.Incident;
 import com.aditya.pulseforge.entity.MonitoredService;
 import com.aditya.pulseforge.enums.IncidentSeverity;
+import com.aditya.pulseforge.event.IncidentCreatedEvent;
 import com.aditya.pulseforge.enums.IncidentStatus;
 import com.aditya.pulseforge.exception.ResourceNotFoundException;
 import com.aditya.pulseforge.mapper.IncidentMapper;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -37,6 +39,9 @@ class IncidentServiceTest {
 
     @Mock
     private IncidentMapper incidentMapper;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private IncidentService incidentService;
@@ -96,6 +101,7 @@ class IncidentServiceTest {
         assertEquals("Payment API failure", result.getTitle());
 
         verify(incidentRepository).save(incident);
+        verify(eventPublisher).publishEvent(any(IncidentCreatedEvent.class));
     }
 
     @Test
@@ -109,6 +115,7 @@ class IncidentServiceTest {
         );
 
         verify(incidentRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any(IncidentCreatedEvent.class));
     }
 
     // RETRIEVE INCIDENT

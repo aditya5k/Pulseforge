@@ -5,6 +5,7 @@ import com.aditya.pulseforge.dto.IncidentRequest;
 import com.aditya.pulseforge.dto.IncidentResponse;
 import com.aditya.pulseforge.entity.Incident;
 import com.aditya.pulseforge.entity.MonitoredService;
+import com.aditya.pulseforge.event.IncidentCreatedEvent;
 import com.aditya.pulseforge.enums.IncidentSeverity;
 import com.aditya.pulseforge.enums.IncidentStatus;
 import com.aditya.pulseforge.exception.ResourceNotFoundException;
@@ -14,6 +15,7 @@ import com.aditya.pulseforge.repository.MonitoredServiceRepository;
 import com.aditya.pulseforge.specification.IncidentSpecification;
 
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -22,21 +24,26 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final MonitoredServiceRepository monitoredServiceRepository;
     private final IncidentMapper incidentMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public IncidentService(
             IncidentRepository incidentRepository,
             MonitoredServiceRepository monitoredServiceRepository,
-            IncidentMapper incidentMapper) {
+            IncidentMapper incidentMapper,
+            ApplicationEventPublisher eventPublisher) {
 
         this.incidentRepository = incidentRepository;
         this.monitoredServiceRepository = monitoredServiceRepository;
         this.incidentMapper = incidentMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     // CREATE INCIDENT
@@ -52,6 +59,15 @@ public class IncidentService {
 
         Incident incident = incidentMapper.toEntity(request, service);
         Incident savedIncident = incidentRepository.save(incident);
+
+        // In-memory Spring event; IncidentEventPublisher sends it to Kafka after commit
+        eventPublisher.publishEvent(new IncidentCreatedEvent(
+                savedIncident.getId(),
+                savedIncident.getTitle(),
+                savedIncident.getSeverity(),
+                savedIncident.getService().getId(),
+                LocalDateTime.now()
+        ));
 
         return incidentMapper.toResponse(savedIncident);
     }

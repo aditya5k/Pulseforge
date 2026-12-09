@@ -81,7 +81,7 @@ Done: DB password now comes from `${DB_PASSWORD}`. Still to do: rotate the DB pa
 | RBAC | Very high |
 | Spring AI + RAG, AI incident analysis, support assistant | Very high |
 | Redis caching | High |
-| Kafka async events | High |
+| Kafka async events | High — Implemented 2026-12-09 (steps 5–7 Claude-written): Spring event → AFTER_COMMIT producer → `notification-service` consumer. Not yet run against a real broker. Quiz 2026-12-09: AFTER_COMMIT ⚠️ (got rollback case, missed dual-write/lost event); outbox ❌ (not answered); consumer groups ⚠️ (partition→consumer split + different group = pub-sub not explained) |
 | Docker, CI/CD, cloud deployment | High |
 | WebSockets (real-time updates) | Medium |
 | Actuator, monitoring | Medium |
