@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.util.Optional;
+
 public interface IncidentRepository extends
         JpaRepository<Incident, Integer>,
         JpaSpecificationExecutor<Incident> {
@@ -20,4 +22,9 @@ public interface IncidentRepository extends
 
     // Derived query: SELECT COUNT(*) > 0 FROM incidents WHERE service_id = ?
     boolean existsByService_Id(Integer serviceId);
+
+    // Loads the incident AND its service in one query.
+    // Needed outside a web request (e.g. in a Kafka consumer), where lazy loading would fail.
+    @EntityGraph(attributePaths = "service")
+    Optional<Incident> findWithServiceById(Integer id);
 }
