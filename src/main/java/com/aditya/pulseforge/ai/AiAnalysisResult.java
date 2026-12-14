@@ -7,7 +7,8 @@ import java.util.List;
 
 /**
  * The structured answer we want from the AI.
- * For Claude, this record IS the JSON schema: the API guarantees the reply matches it.
+ * Spring AI turns this record into a JSON schema, tells the model to answer in that shape,
+ * then converts the reply back into this record. The descriptions guide the model.
  */
 public record AiAnalysisResult(
         @JsonPropertyDescription("One-sentence summary of the incident")

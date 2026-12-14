@@ -80,14 +80,14 @@ class IncidentAnalysisServiceTest {
     void analyzeIncident_whenAiFails_savesFailedAnalysis() {
         when(analysisRepository.existsByIncident_Id(5)).thenReturn(false);
         when(incidentRepository.findWithServiceById(5)).thenReturn(Optional.of(incident(IncidentSeverity.HIGH)));
-        when(analyzer.analyze(any())).thenThrow(new AiAnalysisException("Claude rate limit reached"));
+        when(analyzer.analyze(any())).thenThrow(new AiAnalysisException("Spring AI call failed: connection refused"));
 
         service.analyzeIncident(5);
 
         ArgumentCaptor<IncidentAnalysis> saved = ArgumentCaptor.forClass(IncidentAnalysis.class);
         verify(analysisRepository).save(saved.capture());
         assertThat(saved.getValue().getStatus()).isEqualTo(AnalysisStatus.FAILED);
-        assertThat(saved.getValue().getErrorMessage()).contains("rate limit");
+        assertThat(saved.getValue().getErrorMessage()).contains("connection refused");
     }
 
     @Test

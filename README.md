@@ -18,7 +18,9 @@ flowchart LR
     K --> A[ai-analysis-service<br/>consumer group]
     A --> AN[IncidentAnalyzer interface]
     AN --> F[FakeIncidentAnalyzer<br/>rule-based, free]
-    AN --> CL[ClaudeIncidentAnalyzer<br/>Claude API]
+    AN --> SA[SpringAiIncidentAnalyzer<br/>Spring AI ChatClient]
+    SA --> OL[Ollama<br/>local model, free]
+    SA -.-> CL[Claude<br/>Anthropic API]
     A --> DB
     N -. failures .-> DLT{{incident-events-dlt}}
     A -. failures .-> DLT
@@ -45,7 +47,7 @@ flowchart LR
 | Caching | Redis cache for incident reads with TTL and eviction on update/delete |
 | Async events | Kafka producer after commit, two consumer groups, retries + dead-letter topic |
 | AI analysis | Structured analysis per incident, idempotent, failures recorded as `FAILED` |
-| Testing | JUnit 5, Mockito, `@WebMvcTest`, `@DataJpaTest`, `@SpringBootTest` with H2 (50 tests) |
+| Testing | JUnit 5, Mockito, `@WebMvcTest`, `@DataJpaTest`, `@SpringBootTest` with H2 (53 tests) |
 
 ## AI analysis design
 
@@ -60,7 +62,14 @@ public interface IncidentAnalyzer {
 | Implementation | When | Notes |
 |---|---|---|
 | `FakeIncidentAnalyzer` | `AI_PROVIDER=fake` (default) | Keyword rules. Free, used in tests and local runs |
-| `ClaudeIncidentAnalyzer` | `AI_PROVIDER=claude` | Anthropic Java SDK with structured JSON output |
+| `SpringAiIncidentAnalyzer` | `AI_PROVIDER=spring-ai` | Spring AI `ChatClient` with structured output (`responseEntity(AiAnalysisResult.class)`) |
+
+`SpringAiIncidentAnalyzer` never names a vendor. The model behind it is picked by one property:
+
+| `AI_CHAT_MODEL` | Model | Cost |
+|---|---|---|
+| `ollama` (default) | Local open-source model via [Ollama](https://ollama.com) (default `qwen2.5:7b`) | Free, runs on your machine |
+| `anthropic` | Claude (`claude-opus-5-5`) | Paid API key |
 
 Safety rules:
 
@@ -122,9 +131,12 @@ Create a MySQL database named `pulseforge_db`, then set these environment variab
 | `DB_PASSWORD` | MySQL password |
 | `JWT_SECRET` | Base64 key, at least 256 bits |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional first admin user |
-| `AI_PROVIDER` | `fake` (default) or `claude` |
+| `AI_PROVIDER` | `fake` (default) or `spring-ai` |
+| `AI_CHAT_MODEL` | With `spring-ai`: `ollama` (default) or `anthropic` |
+| `OLLAMA_MODEL` | Ollama model name, default `qwen2.5:7b` |
+| `ANTHROPIC_API_KEY` | Only for `AI_CHAT_MODEL=anthropic` |
 
-For `AI_PROVIDER=claude`, sign in with `ant auth login` or set `ANTHROPIC_API_KEY`.
+To use a real model for free: install Ollama, run `ollama pull qwen2.5:7b`, then start the app with `AI_PROVIDER=spring-ai`.
 
 ```bash
 ./mvnw spring-boot:run
@@ -138,4 +150,4 @@ Tests use H2 and the fake analyzer, so they need no MySQL, Redis, Kafka or API k
 
 ## Tech stack
 
-Java 17 · Spring Boot 4 · Spring Web MVC · Spring Data JPA / Hibernate · MySQL · Spring Security · JWT (jjwt) · BCrypt · Redis · Apache Kafka · Anthropic Java SDK · JUnit 5 · Mockito · H2 · Maven · Docker
+Java 17 · Spring Boot 4 · Spring Web MVC · Spring Data JPA / Hibernate · MySQL · Spring Security · JWT (jjwt) · BCrypt · Redis · Apache Kafka · Spring AI (Ollama, Anthropic) · JUnit 5 · Mockito · H2 · Maven · Docker
