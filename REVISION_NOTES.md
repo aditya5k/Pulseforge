@@ -18,6 +18,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A1.8 SOLID principles](#a18-solid-principles)
 - [A1.9 Immutable class](#a19-immutable-class)
 - [A2.1 String pool, == vs equals()](#a21-string-pool--vs-equals)
+- [A2.2 String vs StringBuilder vs StringBuffer](#a22-string-vs-stringbuilder-vs-stringbuffer)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -456,6 +457,36 @@ For enums (`IncidentStatus.OPEN`), `==` is correct because each constant is a si
 
 ---
 
+## A2.2 String vs StringBuilder vs StringBuffer
+
+String is immutable, so every `+` in a loop builds a **brand-new String** and copies all the old characters into it.
+StringBuilder is **mutable**: it appends into one growing buffer.
+
+```java
+String s = "";
+for (int i = 0; i < 10000; i++) s = s + i;   // 10,000 new objects, copying grows each time: O(n^2)
+
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < 10000; i++) sb.append(i); // one buffer: O(n)
+String result = sb.toString();
+```
+
+| | String | StringBuilder | StringBuffer |
+| --- | --- | --- | --- |
+| Mutable | No | Yes | Yes |
+| Thread-safe | Yes (immutable) | No | Yes (`synchronized` methods) |
+| Speed | Slow for repeated changes | Fastest | Slower (locking cost) |
+| Use when | Values that don't change; map keys | Building strings in one thread (almost always) | Legacy code; rarely needed today |
+
+**Compile-time constants:** `"Ja" + "va"` is joined by the compiler, so it is the pool's `"Java"` (`==` true).
+`z + "va"` with a normal variable is joined at runtime into a new heap object (`==` false). A `final String z = "Ja"` makes it a constant again (`==` true).
+
+A single `a + b + c` outside a loop is fine: the compiler already optimizes it. The problem is `+` **inside a loop**.
+
+**Weak spot:** one-word answers; say why (immutability → copies every time, locking cost for StringBuffer).
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -581,10 +612,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.2, String vs StringBuilder vs StringBuffer.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.3, Java is pass-by-value.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A2.2 String vs StringBuilder vs StringBuffer | Revised | 24 Dec | Explain the why, not one word |
 | A2.1 String pool, == vs equals() | Revised | 24 Dec | `new String("x")` = up to 2 objects; `==` compares references, not type |
 | A1.9 Immutable class | Revised | 24 Dec | Benefits from memory: thread-safe, HashMap keys, sharing |
 | A1.8 SOLID principles | Revised | 24 Dec | Why `if/else` breaks Open/Closed, in own words |
