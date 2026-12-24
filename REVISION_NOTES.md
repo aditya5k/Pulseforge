@@ -17,6 +17,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A1.7 Composition vs inheritance](#a17-composition-vs-inheritance)
 - [A1.8 SOLID principles](#a18-solid-principles)
 - [A1.9 Immutable class](#a19-immutable-class)
+- [A2.1 String pool, == vs equals()](#a21-string-pool--vs-equals)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -423,6 +424,38 @@ Cost: every "change" creates a new object; use `StringBuilder` for heavy string 
 
 ---
 
+## A2.1 String pool, == vs equals()
+
+String literals live in the **String pool** (a special area inside the heap since Java 7). Identical literals share **one object**.
+`new String(...)` always creates a **new object on the heap**, outside the pool.
+
+```java
+String a = "hello";              // pool
+String b = "hello";              // same pool object as a
+String c = new String("hello");  // new heap object
+
+a == b        // true:  same object
+a == c        // false: different objects
+a.equals(c)   // true:  same characters
+a == c.intern()  // true: intern() returns the pool copy
+```
+
+| | `==` | `.equals()` |
+| --- | --- | --- |
+| Compares | References: is it the **same object**? (values for primitives) | **Content**: same characters (String overrides it) |
+| On objects without an override | Same object | Same as `==` (Object's default) |
+| Use for Strings | Never | Always |
+
+**How many objects does `new String("hello")` create?** Up to **2**: one `"hello"` in the pool (if not already there,
+created when the class loads the literal) and one new object on the heap. If the literal is already in the pool, just 1.
+
+**Safe comparison:** `"OPEN".equals(status)` cannot throw `NullPointerException` even if `status` is null.
+For enums (`IncidentStatus.OPEN`), `==` is correct because each constant is a single object.
+
+**Weak spot:** said `==` checks "type" (it checks the reference), and said `new String` makes 1 object.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -548,10 +581,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.1, String pool and `==` vs `equals()`.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.2, String vs StringBuilder vs StringBuffer.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A2.1 String pool, == vs equals() | Revised | 24 Dec | `new String("x")` = up to 2 objects; `==` compares references, not type |
 | A1.9 Immutable class | Revised | 24 Dec | Benefits from memory: thread-safe, HashMap keys, sharing |
 | A1.8 SOLID principles | Revised | 24 Dec | Why `if/else` breaks Open/Closed, in own words |
 | A1.7 Composition vs inheritance | Revised | 24 Dec | Say "true IS-A" for the filter; name the fragile base class problem |
