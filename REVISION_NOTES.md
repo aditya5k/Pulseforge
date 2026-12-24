@@ -16,6 +16,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A1.6 static, final, this, super](#a16-static-final-this-super)
 - [A1.7 Composition vs inheritance](#a17-composition-vs-inheritance)
 - [A1.8 SOLID principles](#a18-solid-principles)
+- [A1.9 Immutable class](#a19-immutable-class)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -354,6 +355,74 @@ Dependency Injection is the *technique*: Spring passes the chosen analyzer **thr
 
 ---
 
+## A1.9 Immutable class
+
+An immutable object cannot change after it is created. To get a different value you create a **new object**
+(`s.toUpperCase()` returns a new String; `s` stays the same).
+
+### How: 5 steps
+
+```java
+public final class IncidentSnapshot {                 // 1. final class
+    private final String title;                       // 2. private final fields
+    private final List<String> tags;
+
+    public IncidentSnapshot(String title, List<String> tags) {
+        this.title = title;
+        this.tags = List.copyOf(tags);                 // 4. defensive copy IN (constructor)
+    }
+
+    public String getTitle() { return title; }        // 3. getters only, no setters
+    public List<String> getTags() { return tags; }    // 5. safe OUT (List.copyOf is unmodifiable)
+
+    public IncidentSnapshot withTitle(String newTitle) {   // "change" = return a NEW object
+        return new IncidentSnapshot(newTitle, tags);
+    }
+}
+```
+
+| Step | Why |
+| --- | --- |
+| 1. `final` class | A subclass could add setters or override getters |
+| 2. `private final` fields | Not reachable from outside; cannot be reassigned |
+| 3. No setters | Nothing can change the state |
+| 4. Defensive copy in the constructor | The caller still holds the original list and could change it later |
+| 5. Return copies or unmodifiable views | Otherwise `getTags().add("x")` changes your object |
+
+**The trap:** `final` locks the reference, not the object. A `final` class with `private final List` whose getter
+returns the list directly is **not immutable**: the caller can add to it.
+
+### Records (Java 16+)
+
+A `record` is automatically final, has private final fields, no setters, and generated `equals`/`hashCode`/`toString`.
+PulseForge's `AiAnalysisResult` is a record. A record does **not** copy lists for you:
+
+```java
+public record AiAnalysisResult(String summary, List<String> suggestedSteps) {
+    public AiAnalysisResult {
+        suggestedSteps = List.copyOf(suggestedSteps);   // compact constructor
+    }
+}
+```
+
+### Why use immutable objects
+
+1. **Thread-safe for free:** race conditions need something that changes. Kafka events (records) are read safely by consumer threads.
+2. **Safe HashMap keys:** the hashCode never changes, so the entry is never "lost" in the wrong bucket.
+3. **Safe to share and cache:** no code can change it behind your back.
+
+Cost: every "change" creates a new object; use `StringBuilder` for heavy string building in loops.
+
+### Why String is immutable
+
+1. **String pool:** one `"hello"` is shared by many variables. If one could change it, all would change.
+2. **HashMap keys:** String is the most common key; immutability keeps its hashCode stable.
+3. **Security:** file paths, URLs and DB usernames are Strings; they cannot be swapped after validation.
+
+**Weak spot:** first answered "I don't know" on the benefits; forgot the HashMap-key reason.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -479,10 +548,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Seven OOP topics are at Revised. Next topic: A1.9, immutable class.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.1, String pool and `==` vs `equals()`.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A1.9 Immutable class | Revised | 24 Dec | Benefits from memory: thread-safe, HashMap keys, sharing |
 | A1.8 SOLID principles | Revised | 24 Dec | Why `if/else` breaks Open/Closed, in own words |
 | A1.7 Composition vs inheritance | Revised | 24 Dec | Say "true IS-A" for the filter; name the fragile base class problem |
 | A1.6 static, final, this, super | Revised | 24 Dec | Second reason for `private final`; no-arg `super()` compile error |
