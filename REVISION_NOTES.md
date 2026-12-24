@@ -1,0 +1,496 @@
+# Java Interview Revision Notes
+
+Personal revision notes for Java backend interviews, with PulseForge as the example for every topic.
+Ticks and status for all 185 topics live in the Interview prep tracker sheet.
+
+**Last updated:** 24 Dec 2026
+
+## Contents
+
+- [How to use these notes](#how-to-use-these-notes)
+- [A1.1 The 4 pillars of OOP](#a11-the-4-pillars-of-oop)
+- [A1.2 Abstraction vs encapsulation](#a12-abstraction-vs-encapsulation)
+- [A1.3 Interface vs abstract class](#a13-interface-vs-abstract-class)
+- [A1.4 Overloading vs overriding](#a14-overloading-vs-overriding)
+- [A1.5 Overriding: how it works and its rules](#a15-overriding-how-it-works-and-its-rules)
+- [A1.6 static, final, this, super](#a16-static-final-this-super)
+- [A1.7 Composition vs inheritance](#a17-composition-vs-inheritance)
+- [A1.8 SOLID principles](#a18-solid-principles)
+- [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
+- [Java 8 Streams](#java-8-streams)
+- [Multithreading basics](#multithreading-basics)
+- [Progress log](#progress-log)
+
+---
+
+## How to use these notes
+
+Every interview answer follows one formula: **What → How → Example → Why**.
+Most lost marks so far came from skipping the example or the why, not from wrong facts.
+
+| Step | What to say | Example (encapsulation) |
+| --- | --- | --- |
+| What | One-line definition | Hide an object's data and control access to it |
+| How | The Java mechanism | `private` fields + methods that validate changes |
+| Example | A real class, ideally PulseForge | `JwtService` keeps its secret key `private` |
+| Why | The benefit | No outside code can put the object in a bad state |
+
+**Status levels:** Studied → Implemented → Revised → Interview-ready.
+A topic is ticked only after a correct answer with an example, and is re-checked 2–3 days later.
+
+**Recurring weak spots (fix these first):**
+
+- Answers stop at the definition: no example, no why.
+- Repeating the teacher's sentence instead of explaining in your own words.
+- Using the right idea but not the interview term (say "dynamic method dispatch", "method hiding", "fragile base class").
+- Claiming code that does not exist. `Incident` has public setters and no `resolve()` method; only quote what is really in PulseForge.
+
+---
+
+## A1.1 The 4 pillars of OOP
+
+OOP has four pillars: encapsulation, abstraction, inheritance and polymorphism.
+
+| Pillar | One-line meaning | How in Java | PulseForge example |
+| --- | --- | --- | --- |
+| Encapsulation | Protect an object's data; change it only through controlled methods | `private` fields + validating methods | `JwtService` keeps its signing key `private`; DTO fields are `private` |
+| Abstraction | Show *what* something does, hide *how* | Interfaces, abstract classes | `IncidentAnalysisService` calls `analyzer.analyze(...)` without knowing if it is Ollama, Claude or the fake |
+| Inheritance | A child reuses a parent's fields and methods (IS-A) | `extends`, `implements` | `JwtAuthenticationFilter extends OncePerRequestFilter` |
+| Polymorphism | Same call, different behavior depending on the object | Overloading (compile time), overriding (runtime) | `IncidentAnalyzer` has several implementations; Spring injects one |
+
+### Encapsulation is not just private fields + getters/setters
+
+A public setter for every field lets anyone change anything, which breaks encapsulation.
+Real encapsulation means the class decides which changes are allowed.
+
+```java
+// Weak: any code can set status=RESOLVED and forget resolvedAt
+incident.setStatus(IncidentStatus.RESOLVED);
+
+// Strong: one method keeps the two fields consistent
+public void resolve() {
+    if (status == IncidentStatus.RESOLVED) throw new IllegalStateException("Already resolved");
+    this.status = IncidentStatus.RESOLVED;
+    this.resolvedAt = LocalDateTime.now();
+}
+```
+
+> PulseForge's `Incident` currently uses public setters. `resolve()` above is the improved design, not existing code.
+> In an interview say "I would add".
+
+### Polymorphism: the term to use
+
+Runtime polymorphism works through **dynamic method dispatch**: the JVM picks the overridden method from the
+**actual object type** at runtime, not the reference type.
+
+```java
+Employee e = new SalesEmployee();
+e.leaveDays();   // SalesEmployee's version runs
+```
+
+---
+
+## A1.2 Abstraction vs encapsulation
+
+Abstraction hides **how something works** (design level). Encapsulation hides **an object's data** (implementation level).
+Abstraction decides what the outside world sees; encapsulation protects what is inside.
+
+| | Abstraction | Encapsulation |
+| --- | --- | --- |
+| Hides | Implementation details | Internal state (fields) |
+| Question it answers | What does it do? | Who can change its data? |
+| Java tools | Interfaces, abstract classes | `private` fields, controlled methods |
+| PulseForge | `IncidentAnalyzer` interface: caller doesn't know Ollama vs Claude | `JwtService` keeps the key `private` |
+
+**Car analogy:** the steering wheel and pedals are the abstraction (you drive without knowing the engine).
+The locked bonnet is encapsulation (you can't reach in and change the fuel mix).
+
+**One-line answer:** "Abstraction hides *how* through `IncidentAnalyzer`; encapsulation keeps the `JwtService` key `private` so no one can change it."
+
+**Can a class have both?** Yes. `FakeIncidentAnalyzer` implements the `IncidentAnalyzer` abstraction and keeps its own fields private.
+
+---
+
+## A1.3 Interface vs abstract class
+
+An interface is a **contract of abilities** (CAN-DO). An abstract class is a **partly built parent** (IS-A) that shares state and code.
+
+| | Interface | Abstract class |
+| --- | --- | --- |
+| Relationship | CAN-DO (`Comparable`, `Runnable`) | IS-A (`Employee` → `SalesEmployee`) |
+| Fields | Only `public static final` constants | Any fields, including instance state |
+| Constructors | None | Yes (called with `super(...)`) |
+| Methods | Abstract, `default`, `static`, `private` (Java 9+) | Abstract and normal methods |
+| Multiple? | A class can implement many | A class can extend only one |
+| Use when | Unrelated classes share a behavior; loose coupling | Related classes share code and state |
+
+**PulseForge:** `IncidentAnalyzer` is an interface. Ollama, Claude and Fake analyzers are unrelated implementations,
+and the service depends only on the contract (loose coupling).
+
+### Template Method pattern (where abstract classes shine)
+
+The parent fixes the steps; children fill in one step. Abstraction is the idea; Template Method is one *pattern* built with an abstract class.
+
+```java
+abstract class ReportGenerator {
+    public final String generate() {   // fixed algorithm
+        return header() + body() + footer();
+    }
+    String header() { return "PulseForge Report\n"; }
+    abstract String body();            // each child decides
+    String footer() { return "\n-- end --"; }
+}
+```
+
+### Java 8+ additions
+
+- **`default` methods** add a new method to an interface without breaking every class that already implements it.
+- **`static` methods** are helpers that belong to the interface itself.
+- **`private` methods** (Java 9) share code between default methods.
+
+### Diamond problem
+
+If a class implements two interfaces with the same `default` method, it **must override** it, or the code does not compile.
+
+```java
+class C implements A, B {
+    @Override
+    public void hello() { A.super.hello(); }
+}
+```
+
+**Functional interface:** exactly one abstract method (`Runnable`, `Comparator`), so it can be written as a lambda.
+
+**Missing last time:** constructors/state in abstract classes, and single vs multiple inheritance.
+
+---
+
+## A1.4 Overloading vs overriding
+
+Overloading is **same name, different parameters**, decided at compile time.
+Overriding is **a child replacing a parent's method with the same signature**, decided at runtime.
+
+| | Overloading | Overriding |
+| --- | --- | --- |
+| Where | Same class (or inherited) | Parent → child |
+| Signature | Must differ in parameters (count, type or order) | Must be the same |
+| Return type | Can differ, but **alone is not enough** | Same or a subtype (covariant) |
+| Decided | Compile time (static binding) | Runtime (dynamic method dispatch) |
+| Polymorphism type | Compile-time | Runtime |
+
+```java
+int add(int a, int b)            { return a + b; }
+int add(int a, int b, int c)     { return a + b + c; }
+// double add(int a, int b)      won't compile: only the return type differs
+```
+
+**Why return type alone fails:** for the call `add(1, 2)`, the compiler could not tell which method you mean.
+
+**Real example (Accenture work):** the same feature was needed with one extra parameter, so a second method with the same name and an extra parameter was added.
+
+---
+
+## A1.5 Overriding: how it works and its rules
+
+The **object type** (not the reference type) decides which version runs, at runtime: **dynamic method dispatch**.
+
+```java
+class Employee {
+    int leaveDays() { return 20; }
+}
+class SalesEmployee extends Employee {
+    @Override
+    int leaveDays() { return super.leaveDays() + 5; }   // 25
+}
+
+Employee e = new SalesEmployee();
+e.leaveDays();   // 25: object is SalesEmployee
+```
+
+| Rule | Allowed | Not allowed | Why |
+| --- | --- | --- | --- |
+| Access | Same or wider (`protected` → `public`) | Narrower (`public` → `protected`) | Code using the parent reference must still be able to call it |
+| Return type | Same or a subtype (covariant) | An unrelated type | Callers expect the parent's type |
+| Checked exceptions | Same, narrower, or none | New or broader checked exceptions | Callers only catch what the parent declared |
+| `static` methods | Redeclaring = **method hiding** | Cannot be overridden | Static belongs to the class; chosen by reference type at compile time |
+| `final` / `private` methods | — | Cannot be overridden | `final` locks it; `private` is not visible to the child |
+
+### Why always write `@Override`
+
+Without `@Override`, a typo like `leaveday()` **compiles silently** and creates a new method. The parent's version keeps running.
+With `@Override`, the compiler reports an error immediately.
+
+**Mistake recorded:** said a misspelled method without `@Override` gives an error. Wrong: it compiles; only `@Override` catches it.
+
+---
+
+## A1.6 static, final, this, super
+
+| Keyword | Think of it as | Meaning | PulseForge example |
+| --- | --- | --- | --- |
+| `static` | The classroom whiteboard | One shared copy; belongs to the class | `IncidentPrompts.SYSTEM_PROMPT`, `IncidentPrompts.userPrompt(...)` |
+| `final` | A laminated address card | Locked after it is set | `private final IncidentRepository incidentRepository;` |
+| `this` | "Me" | The current object's field or constructor | `this.incidentRepository = incidentRepository;` |
+| `super` | "My parent" | Parent's constructor or method | `super(name)`, `super.leaveDays()` |
+
+### static
+
+When you call `Student.printName()` there is **no object**, so Java cannot know whose `name` to use, and it refuses to compile.
+The reverse works: instance methods can use static members.
+
+### final
+
+| On a | Locks |
+| --- | --- |
+| Variable | Its value; assigned only once |
+| Method | Cannot be overridden |
+| Class | Cannot be extended (`String`; records are final) |
+
+**Trap: a final reference is not an immutable object.**
+
+```java
+final List<String> tags = new ArrayList<>();
+tags.add("urgent");        // compiles: the list's contents change
+tags = new ArrayList<>();  // error: the reference can't point elsewhere
+```
+
+**Why `private final` for dependencies in PulseForge services:**
+
+1. **Can't be replaced:** no code can reassign it (for example to `null`) after construction.
+2. **Must be set:** Java forces a `final` field to be assigned in the constructor, so the service can never exist without its repository.
+3. Bonus: `final` fields are safely visible to all threads, which matters because Spring beans are shared by every request.
+
+### this and super
+
+- `this.field` separates the field from a parameter with the same name; `this(...)` calls another constructor of the same class.
+- `super(...)` builds the parent part first; `super.method()` calls the parent's version.
+- `this(...)` or `super(...)` must be the **first line** of a constructor, and only one of them.
+
+**If you don't write `super(...)`**, Java inserts `super();`. If the parent has **no no-argument constructor**,
+that call fails with a **compile error**, so you must write `super(name)` yourself.
+
+**Missing last time:** reason 2 for `private final`, and the no-arg constructor compile error.
+
+---
+
+## A1.7 Composition vs inheritance
+
+Inheritance is **IS-A** (`extends`). Composition is **HAS-A** (a class holds another object as a field and uses it).
+Prefer composition unless it is a true, permanent IS-A and the parent was designed to be extended.
+
+```java
+@Service
+public class IncidentService {
+    private final IncidentRepository incidentRepository;   // HAS-A
+    public IncidentService(IncidentRepository incidentRepository) {
+        this.incidentRepository = incidentRepository;
+    }
+}
+```
+
+| Reason to prefer composition | PulseForge example |
+| --- | --- |
+| Loose coupling: parent changes don't break children (avoids the **fragile base class** problem) | Service depends on the `IncidentRepository` interface, not its code |
+| Not limited to one parent | `IncidentService` has a repository, a mapper and an event publisher |
+| Parts can be swapped without changing the class | `IncidentAnalysisService` has an `IncidentAnalyzer`: Ollama, Claude or Fake via `app.ai.provider` |
+| Easy to test: pass a mock in | `IncidentServiceTest` passes a Mockito mock repository |
+
+**Classic trap:** `class Stack extends ArrayList` inherits `add(index, x)` and `remove(0)`, so anyone can break the stack's rules.
+Java's own `java.util.Stack extends Vector` has this flaw. Fix: hold an `ArrayDeque` inside and expose only `push`, `pop`, `peek`.
+
+**When inheritance is right:** `JwtAuthenticationFilter extends OncePerRequestFilter`. It is a true IS-A (it *is* a filter),
+and Spring designed the parent to be extended: you only fill in `doFilterInternal()`.
+
+**Rule of thumb:** is it really a kind of X, or does it just use X? Uses X → composition.
+
+**Missing last time:** say "it is a true IS-A" in your own words, and name the fragile base class problem.
+
+---
+
+## A1.8 SOLID principles
+
+Five rules that keep code easy to change. PulseForge follows all five; use it as the example for every letter.
+
+| Letter | Name | One line | PulseForge |
+| --- | --- | --- | --- |
+| S | Single Responsibility | One class, one reason to change | Controller (HTTP) / Service (rules) / Repository (DB) / Mapper (DTO) |
+| O | Open/Closed | Add new code, don't edit working code | New AI provider = new `IncidentAnalyzer` class; service untouched |
+| L | Liskov Substitution | A child can replace its parent without breaking callers | Ollama, Claude and Fake analyzers all behave as `IncidentAnalyzer` promises |
+| I | Interface Segregation | Small focused interfaces, not fat ones | `IncidentAnalyzer` has one method |
+| D | Dependency Inversion | Depend on interfaces, not concrete classes | Service holds `IncidentAnalyzer`, not `OllamaIncidentAnalyzer` |
+
+**S:** merging controller, service, repository and mapper into one class means one edit puts every other feature at risk.
+
+**O, why `if/else` is bad:**
+
+```java
+AiAnalysisResult analyze(String provider, Incident i) {
+    if (provider.equals("ollama"))      { ... }
+    else if (provider.equals("claude")) { ... }
+    // a new provider = edit this method again
+}
+```
+
+Every new provider means editing a method that already works, which risks breaking Ollama and Claude, and the method keeps growing.
+PulseForge's way: write `OpenAiIncidentAnalyzer implements IncidentAnalyzer`; `IncidentAnalysisService` does not change.
+
+**L, square/rectangle:**
+
+```java
+Rectangle r = new Square();
+r.setWidth(5); r.setHeight(4);
+r.area();   // expected 20, got 16
+```
+
+Square changes the height when you set the width, so code written for Rectangle gets 16 instead of 20.
+**So Square can't safely replace Rectangle: that is the Liskov violation.** A child throwing `UnsupportedOperationException` is another LSP smell.
+
+**I, fat interface:** `Worker { code(); test(); manageTeam(); }` forces an `Intern` to implement `manageTeam()`. Split into `Coder`, `Tester`, `Manager`.
+
+**D vs DI:** Dependency Inversion is the *principle*: depend on the `IncidentAnalyzer` interface.
+Dependency Injection is the *technique*: Spring passes the chosen analyzer **through the constructor**, and `app.ai.provider` decides which one.
+
+**Weak spot:** explaining why `if/else` breaks Open/Closed in your own words.
+
+---
+
+## A4 Collections: HashMap and ConcurrentHashMap
+
+HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
+Average `get`/`put` is O(1).
+
+### How `put(key, value)` works
+
+1. Compute `key.hashCode()`, spread its bits, and take `hash & (n - 1)` to get the bucket index.
+2. Bucket empty → store a new node there.
+3. Bucket not empty (a **collision**) → walk the nodes. If `equals()` matches a key, replace its value; otherwise append a node.
+4. A bucket with more than 8 nodes (and table size ≥ 64) becomes a **red-black tree**: lookup drops from O(n) to O(log n).
+5. When size > capacity × **load factor (0.75)**, the array **doubles** (16 → 32) and entries are redistributed (**rehashing**).
+
+### equals and hashCode contract
+
+- Equal objects **must** have the same hashCode.
+- The same hashCode does **not** mean equal (that is a collision).
+- Override `equals` without `hashCode` → two "equal" keys land in different buckets and `get` returns `null`.
+- If a key is mutated after insertion, its hash changes and the entry is "lost". Use immutable keys (`String`, records).
+
+### Thread-safe maps
+
+| | HashMap | Hashtable | ConcurrentHashMap |
+| --- | --- | --- | --- |
+| Thread-safe | No | Yes | Yes |
+| Locking | None | One lock for the whole map | Per bucket (CAS + `synchronized` on the bin head, Java 8+) |
+| Speed under load | Fast, unsafe | Slow | Fast |
+| Null keys/values | 1 null key, many null values | Not allowed | Not allowed |
+
+**Why ConcurrentHashMap bans null:** if `get("x")` returns `null`, another thread can't tell whether `"x"` is absent or mapped to null.
+
+**Why plain HashMap is unsafe:** two threads doing `put` at once can overwrite each other's entries, and a resize can lose data.
+
+---
+
+## Java 8 Streams
+
+A stream is a pipeline: **source → intermediate operations (lazy) → one terminal operation**.
+Nothing runs until the terminal operation, and a stream can be used only once.
+
+| Operation | Type | What it does |
+| --- | --- | --- |
+| `filter` | Intermediate | Keep items that match a condition |
+| `map` | Intermediate | Turn each item into something else (1 → 1) |
+| `flatMap` | Intermediate | Turn each item into a stream and flatten (1 → many) |
+| `sorted`, `distinct`, `limit` | Intermediate | Order, remove duplicates, cut |
+| `collect`, `count`, `reduce` | Terminal | Build a result |
+| `anyMatch`, `findFirst` | Terminal (short-circuit) | Stop as soon as the answer is known |
+
+```java
+// Titles of OPEN incidents
+List<String> openTitles = incidents.stream()
+        .filter(i -> i.status() == Status.OPEN)
+        .map(Incident::title)
+        .toList();
+
+// Count per service
+Map<String, Long> perService = incidents.stream()
+        .collect(groupingBy(Incident::service, counting()));
+
+// Busiest service
+String busiest = perService.entrySet().stream()
+        .max(Map.Entry.comparingByValue())
+        .map(Map.Entry::getKey)
+        .orElse("No services");
+
+// Newest first
+incidents.stream().sorted(Comparator.comparing(Incident::startedAt).reversed()).toList();
+
+// All unique team members (flatMap)
+teams.values().stream().flatMap(List::stream).distinct().toList();
+
+// First resolved web-app incident, or a default (Optional)
+incidents.stream()
+        .filter(i -> i.service().equals("web-app"))
+        .filter(i -> i.status() == Status.RESOLVED)
+        .findFirst()
+        .map(Incident::title)
+        .orElse("No resolved incident");
+```
+
+- `groupingBy` → a `Map` of groups; `partitioningBy` → a `Map<Boolean, List>` (two groups only).
+- `Optional` avoids returning `null`: use `map`, `orElse`, `orElseThrow`, never a bare `get()`.
+- Common mistakes: forgetting the terminal operation, reusing a stream, changing outside variables inside a lambda.
+
+---
+
+## Multithreading basics
+
+Threads sharing data without coordination cause **race conditions**; Java's tools give **atomicity** and **visibility**.
+
+### Creating threads
+
+- `extends Thread` uses up your one parent class.
+- `implements Runnable` (preferred): the class can still extend something else, and the task is separate from the thread.
+- `start()` creates a **new thread** and calls `run()` on it. Calling `run()` directly runs it on the current thread.
+- In real code, use an `ExecutorService` (thread pool) instead of `new Thread()`.
+
+### Race condition
+
+`count++` is three steps: read, add 1, write. Two threads can read the same value and both write the same result,
+so updates are lost. Two threads × 50,000 increments can end below 100,000.
+
+| Tool | Visibility | Atomicity | Use for |
+| --- | --- | --- | --- |
+| `volatile` | Yes | No | A flag read by many threads (`running = false`) |
+| `synchronized` | Yes | Yes | A block that must run one thread at a time |
+| `AtomicInteger` | Yes | Yes (CAS, no lock) | Counters |
+
+**Deadlock:** thread A holds lock 1 and waits for lock 2, while thread B holds lock 2 and waits for lock 1.
+Prevent it by always taking locks in the **same order**, or `tryLock` with a timeout.
+
+**CompletableFuture:** runs tasks asynchronously and chains what happens next (`supplyAsync`, `thenApply`, `thenCombine`, `join`).
+
+### In Spring and PulseForge
+
+- Spring beans are **singletons shared by all request threads**, so keep them stateless.
+- `@Async` runs a method on a background thread (`task-1`) instead of the request thread (`http-nio-8080-exec-3`).
+  It needs `@EnableAsync`, and must be called from **another bean** (a self-call skips the proxy).
+- Measured in PulseForge: without `@EnableAsync` the response took about 3 s; with it, about 85–200 ms.
+
+---
+
+## Progress log
+
+One topic is interview-ready (A1.4). Seven OOP topics are at Revised. Next topic: A1.9, immutable class.
+
+| Topic | Status | Last checked | What to fix |
+| --- | --- | --- | --- |
+| A1.8 SOLID principles | Revised | 24 Dec | Why `if/else` breaks Open/Closed, in own words |
+| A1.7 Composition vs inheritance | Revised | 24 Dec | Say "true IS-A" for the filter; name the fragile base class problem |
+| A1.6 static, final, this, super | Revised | 24 Dec | Second reason for `private final`; no-arg `super()` compile error |
+| A1.5 Overriding rules | Revised | 15 Dec | Misspelled method without `@Override` compiles; say "method hiding" |
+| A1.4 Overloading vs overriding | Interview-ready | 15 Dec | — |
+| A1.2 Abstraction vs encapsulation | Revised | 15 Dec | Give an example for each |
+| A1.1 4 pillars of OOP | Revised | 15 Dec | Say "dynamic method dispatch"; don't claim `resolve()` exists |
+| A1.3 Interface vs abstract class | Revised | 14 Dec | Constructors/state; single vs multiple inheritance |
+| Multithreading basics + @Async | Studied | Early Dec | Not re-checked yet |
+| Java 8 Streams | Studied | Early Dec | Not re-checked yet |
+| HashMap / ConcurrentHashMap internals | Studied | Late Nov | Not re-checked yet |
