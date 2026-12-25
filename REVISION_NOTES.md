@@ -22,6 +22,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A2.3 Java is pass-by-value](#a23-java-is-pass-by-value-even-for-objects)
 - [A2.4 Wrapper classes, autoboxing, Integer cache](#a24-wrapper-classes-autoboxing-integer-cache)
 - [A2.5 equals() and hashCode() contract](#a25-equals-and-hashcode-contract)
+- [A3.1 Checked vs unchecked exceptions](#a31-checked-vs-unchecked-exceptions-error-vs-exception)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -591,6 +592,42 @@ HashSet looks in the wrong bucket, and `contains()` returns false for an object 
 
 ---
 
+## A3.1 Checked vs unchecked exceptions, Error vs Exception
+
+**All exceptions happen at runtime.** The difference is whether the **compiler forces you to handle** them.
+
+```
+Throwable
+├── Error                      (JVM-level, don't catch: OutOfMemoryError, StackOverflowError)
+└── Exception                  (CHECKED: IOException, SQLException)
+    └── RuntimeException       (UNCHECKED: NullPointerException, IllegalArgumentException,
+                                ResourceNotFoundException, AiAnalysisException)
+```
+
+| | Checked | Unchecked |
+| --- | --- | --- |
+| Extends | `Exception` (not `RuntimeException`) | `RuntimeException` |
+| Compiler | Forces `try/catch` or `throws` | Does not force anything |
+| Usually means | Something outside your control failed (file, network) | A bug or a broken business rule |
+| Examples | `IOException`, `SQLException` | `NullPointerException`, `IllegalArgumentException` |
+
+**Error vs Exception:** an `Error` is a serious JVM problem the app can't fix (`OutOfMemoryError`, `StackOverflowError`
+from endless recursion); don't catch it. An `Exception` is something the program can handle.
+
+### PulseForge: why our exceptions are unchecked
+
+`ResourceNotFoundException` and `AiAnalysisException` both `extend RuntimeException`.
+
+1. **No `throws` clutter:** controller → service → repository would all need `throws ResourceNotFoundException`.
+2. **One central handler:** `@RestControllerAdvice` (`GlobalExceptionHandler`) catches it and returns a 404 `ErrorResponse`, so no layer has to catch it.
+3. **Transactions roll back:** Spring's `@Transactional` rolls back by default only for unchecked exceptions.
+4. "Incident 999 not found" is a business rule failure the caller can't fix by retrying, which suits unchecked.
+
+**Mistakes recorded:** said "checked = compile time" (it is *checked by* the compiler, but thrown at runtime),
+and said `ResourceNotFoundException` is checked (it extends `RuntimeException`, so it is unchecked).
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -716,10 +753,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Next: A3.1, checked vs unchecked exceptions.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Next: A3.2, try-catch-finally and try-with-resources.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A3.1 Checked vs unchecked | Studied | 25 Dec | ResourceNotFoundException is UNCHECKED; checked = compiler forces handling |
 | A2.5 equals/hashCode contract | Revised | 25 Dec | State the two rules; skipped them twice |
 | A2.4 Wrappers, Integer cache | Revised | 25 Dec | Explain the mechanism, not one word |
 | A2.3 Pass-by-value | Revised | 25 Dec | First said pass-by-reference; swap() re-check correct. Lead with "always pass-by-value" |
