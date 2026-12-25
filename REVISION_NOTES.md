@@ -544,7 +544,7 @@ Integer c = 1000, d = 1000;  c == d        // false: two different objects
 
 `Short`, `Byte`, `Character` (0–127), `Long` and `Boolean` cache too. **Always compare wrappers with `.equals()`.**
 
-**Real bug:** comparing two `Long` entity IDs with `==` works in tests with IDs 1–127, then fails in production when IDs pass 127.
+**Real bug (PulseForge):** entity IDs are `Integer` (`private Integer id;`). Comparing two IDs with `==` works in tests with IDs 1–127, then fails in production once IDs pass 127. Use `.equals()` or `Objects.equals(a, b)`.
 
 ### Unboxing null → NullPointerException
 
