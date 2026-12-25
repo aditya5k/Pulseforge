@@ -27,6 +27,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A3.4 Custom exceptions and A3.5 throw vs throws](#a34-custom-exceptions-and-a35-throw-vs-throws-exception-chaining)
 - [A4.1 Hierarchy and A4.2 ArrayList vs LinkedList](#a41-collections-hierarchy-and-a42-arraylist-vs-linkedlist)
 - [A4.5 How HashSet uses HashMap](#a45-how-hashset-uses-hashmap)
+- [A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator](#a46-treemap--treeset-and-a49-comparable-vs-comparator)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -803,6 +804,54 @@ Map keys are unique, so the set's elements are unique for free. Duplicates are d
 
 ---
 
+## A4.6 TreeMap / TreeSet and A4.9 Comparable vs Comparator
+
+**TreeSet / TreeMap keep elements sorted** at all times. Inside they are a **red-black tree** (a self-balancing binary search tree).
+
+| | HashSet / HashMap | TreeSet / TreeMap |
+| --- | --- | --- |
+| Order | None (looks random) | **Sorted** (natural order or a Comparator) |
+| Inside | Array of buckets | Red-black tree |
+| `add` / `contains` | O(1) average | **O(log n)**: compare and go left/right down the tree |
+| Needs | `hashCode()` + `equals()` | `compareTo()` or a `Comparator` |
+| Extra powers | — | `first()`, `last()`, `floor()`, `ceiling()`, `headMap()`, `subSet()` |
+
+```java
+new HashSet<>(List.of("web-app", "auth", "payment"));   // e.g. [payment, web-app, auth]
+new TreeSet<>(List.of("web-app", "auth", "payment"));   // [auth, payment, web-app]
+```
+
+Use a Tree when you need sorted order or range queries ("all incidents between 10:00 and 11:00"); otherwise Hash is faster.
+
+### Comparable vs Comparator
+
+| | `Comparable<T>` | `Comparator<T>` |
+| --- | --- | --- |
+| Method | `int compareTo(T other)` | `int compare(T a, T b)` |
+| Where | **Inside** the class itself (`implements Comparable`) | A **separate** object or lambda |
+| How many orders | One: the **natural order** | As many as you want |
+| Examples | `String` (A–Z), `Integer` (small → big), `LocalDateTime` | Sort by date, by severity, by title... |
+
+Return value: **negative** = this comes first, **0** = equal, **positive** = other comes first.
+
+```java
+// Comparable: the class defines its own natural order
+public class Employee implements Comparable<Employee> {
+    public int compareTo(Employee o) { return Integer.compare(this.id, o.id); }
+}
+
+// Comparator: order chosen from outside
+incidents.sort(Comparator.comparing(Incident::getStartedAt).reversed());          // newest first
+incidents.sort(Comparator.comparing(Incident::getSeverity)
+                         .thenComparing(Incident::getStartedAt));                 // tie-breaker
+```
+
+Use `Integer.compare(a, b)`, never `a - b`: subtraction can overflow for large values and give the wrong sign.
+
+**Mistake recorded:** guessed "Comparable is a library, Comparator a method"; skipped O(log n) and the newest-first sort.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -932,6 +981,8 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.9 Comparable vs Comparator | Studied | 26 Dec | compareTo inside the class vs compare(a,b) outside |
+| A4.6 TreeMap / TreeSet | Studied | 26 Dec | O(log n), red-black tree |
 | A4.5 HashSet uses HashMap | Revised | 26 Dec | Re-check correct; say "hashCode -> bucket", not only the analogy |
 | A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
 | A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
