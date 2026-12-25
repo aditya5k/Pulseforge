@@ -21,6 +21,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A2.2 String vs StringBuilder vs StringBuffer](#a22-string-vs-stringbuilder-vs-stringbuffer)
 - [A2.3 Java is pass-by-value](#a23-java-is-pass-by-value-even-for-objects)
 - [A2.4 Wrapper classes, autoboxing, Integer cache](#a24-wrapper-classes-autoboxing-integer-cache)
+- [A2.5 equals() and hashCode() contract](#a25-equals-and-hashcode-contract)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -559,6 +560,37 @@ Watch for this with DB columns that can be `NULL`, and with `map.get(key)` retur
 
 ---
 
+## A2.5 equals() and hashCode() contract
+
+Hash collections call **`hashCode()` first** to pick the bucket, then **`equals()`** only inside that bucket.
+Full HashMap details are in the A4 section below.
+
+**The contract (state these rules):**
+
+1. If `a.equals(b)` is true, then `a.hashCode() == b.hashCode()` **must** be true.
+2. Equal hashCodes do **not** mean the objects are equal (that is a collision).
+3. Override **both together**, using the **same fields**.
+
+```java
+Set<Employee> set = new HashSet<>();
+set.add(new Employee("a@x.com"));
+set.add(new Employee("a@x.com"));
+set.size();   // 2 if only equals() is overridden
+```
+
+Without `hashCode()`, each object gets `Object`'s default hash, so they land in different buckets and **`equals()` is never even called**.
+
+```java
+@Override public int hashCode() { return Objects.hash(email); }
+```
+
+**Never use a mutable field in `hashCode()`:** after you add the object and change that field, its hash changes,
+HashSet looks in the wrong bucket, and `contains()` returns false for an object that is in the set.
+
+**Weak spot:** skipped the contract rules twice; lead with the two rules.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -684,10 +716,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.5, equals() and hashCode() contract.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Next: A3.1, checked vs unchecked exceptions.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A2.5 equals/hashCode contract | Revised | 25 Dec | State the two rules; skipped them twice |
 | A2.4 Wrappers, Integer cache | Revised | 25 Dec | Explain the mechanism, not one word |
 | A2.3 Pass-by-value | Revised | 25 Dec | First said pass-by-reference; swap() re-check correct. Lead with "always pass-by-value" |
 | A2.2 String vs StringBuilder vs StringBuffer | Revised | 24 Dec | Explain the why, not one word |
