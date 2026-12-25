@@ -860,11 +860,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Next: A3.4 custom exceptions and A3.5 throw vs throws.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4 Collections re-check.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A3.5 throw vs throws, chaining | Studied | 25 Dec | Chaining: pass the original exception as the cause |
+| A3.5 throw vs throws, chaining | Revised | 25 Dec | Re-check correct; add "original error + stack trace lost" |
 | A3.4 Custom exceptions | Implemented | 25 Dec | Explain super(message, cause); why RuntimeException |
 | A3.3 finally after return / System.exit() | Revised | 25 Dec | Runs after return (value saved first); not after System.exit() |
 | A3.2 try-catch-finally, try-with-resources | Revised | 25 Dec | Re-check from memory correct; add "less code" |
