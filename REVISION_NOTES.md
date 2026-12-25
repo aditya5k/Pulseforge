@@ -645,11 +645,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.3, Java is pass-by-value.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.4, wrapper classes and the Integer cache.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A2.3 Pass-by-value | Studied | 25 Dec | Said pass-by-reference; second print is "Changed", not "New" |
+| A2.3 Pass-by-value | Revised | 25 Dec | First said pass-by-reference; swap() re-check correct. Lead with "always pass-by-value" |
 | A2.2 String vs StringBuilder vs StringBuffer | Revised | 24 Dec | Explain the why, not one word |
 | A2.1 String pool, == vs equals() | Revised | 24 Dec | `new String("x")` = up to 2 objects; `==` compares references, not type |
 | A1.9 Immutable class | Revised | 24 Dec | Benefits from memory: thread-safe, HashMap keys, sharing |
