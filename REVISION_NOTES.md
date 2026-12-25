@@ -19,6 +19,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A1.9 Immutable class](#a19-immutable-class)
 - [A2.1 String pool, == vs equals()](#a21-string-pool--vs-equals)
 - [A2.2 String vs StringBuilder vs StringBuffer](#a22-string-vs-stringbuilder-vs-stringbuffer)
+- [A2.3 Java is pass-by-value](#a23-java-is-pass-by-value-even-for-objects)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -487,6 +488,38 @@ A single `a + b + c` outside a loop is fine: the compiler already optimizes it. 
 
 ---
 
+## A2.3 Java is pass-by-value (even for objects)
+
+Java is **always pass-by-value**. For objects, the value that gets copied is the **reference** (the address).
+The method gets its own copy of the address: it can change the object at that address, but it cannot make the caller's variable point somewhere else.
+
+```java
+static void changeName(Incident inc) { inc.setTitle("Changed"); }   // follows the copied address
+static void replace(Incident inc)    { inc = new Incident();          // repoints only the COPY
+                                       inc.setTitle("New"); }
+
+Incident i = new Incident();
+i.setTitle("Original");
+changeName(i);  System.out.println(i.getTitle());   // Changed
+replace(i);     System.out.println(i.getTitle());   // Changed (not New)
+```
+
+**Address-card analogy:** you photocopy a card with a house address and hand the copy to a friend.
+They can go to the house and repaint it (`setTitle`): you see the change. If they scribble a new address on *their copy*
+(`inc = new Incident()`), your card still points to the old house.
+
+| What the method does | Caller sees it? | Why |
+| --- | --- | --- |
+| Changes the object (`inc.setTitle(...)`) | Yes | Both copies point to the same object |
+| Reassigns the parameter (`inc = new ...`) | No | Only the method's copy of the address changes |
+| Changes a primitive (`x = 5`) | No | The value itself was copied |
+
+**Proof it isn't pass-by-reference:** a `swap(a, b)` method that swaps two object parameters does nothing to the caller's variables.
+
+**Mistake recorded:** said the second print is "New" and that Java is pass-by-reference. Both wrong.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -616,6 +649,7 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A2.3 Pass-by-value | Studied | 25 Dec | Said pass-by-reference; second print is "Changed", not "New" |
 | A2.2 String vs StringBuilder vs StringBuffer | Revised | 24 Dec | Explain the why, not one word |
 | A2.1 String pool, == vs equals() | Revised | 24 Dec | `new String("x")` = up to 2 objects; `==` compares references, not type |
 | A1.9 Immutable class | Revised | 24 Dec | Benefits from memory: thread-safe, HashMap keys, sharing |
