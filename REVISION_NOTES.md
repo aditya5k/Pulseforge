@@ -20,6 +20,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A2.1 String pool, == vs equals()](#a21-string-pool--vs-equals)
 - [A2.2 String vs StringBuilder vs StringBuffer](#a22-string-vs-stringbuilder-vs-stringbuffer)
 - [A2.3 Java is pass-by-value](#a23-java-is-pass-by-value-even-for-objects)
+- [A2.4 Wrapper classes, autoboxing, Integer cache](#a24-wrapper-classes-autoboxing-integer-cache)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -520,6 +521,44 @@ They can go to the house and repaint it (`setTitle`): you see the change. If the
 
 ---
 
+## A2.4 Wrapper classes, autoboxing, Integer cache
+
+Every primitive has a **wrapper class** (an object version): `int` → `Integer`, `long` → `Long`, `boolean` → `Boolean`.
+Collections and generics need objects (`List<Integer>`, not `List<int>`), and wrappers can be `null`.
+
+| Term | What happens | Done by |
+| --- | --- | --- |
+| Autoboxing | `int` → `Integer` (`Integer a = 100;` becomes `Integer.valueOf(100)`) | The compiler, automatically |
+| Unboxing | `Integer` → `int` (`int t = count;` becomes `count.intValue()`) | The compiler, automatically |
+
+### Integer cache (-128 to 127)
+
+`Integer.valueOf` returns **ready-made cached objects** for -128 to 127. Outside that range it creates a **new object** each time.
+`==` compares references (A2.1), so:
+
+```java
+Integer a = 100,  b = 100;   a == b        // true:  same cached object
+Integer c = 1000, d = 1000;  c == d        // false: two different objects
+                             c.equals(d)   // true:  same value
+```
+
+`Short`, `Byte`, `Character` (0–127), `Long` and `Boolean` cache too. **Always compare wrappers with `.equals()`.**
+
+**Real bug:** comparing two `Long` entity IDs with `==` works in tests with IDs 1–127, then fails in production when IDs pass 127.
+
+### Unboxing null → NullPointerException
+
+```java
+Integer count = null;
+int total = count;   // compiler calls count.intValue() on null -> NullPointerException
+```
+
+Watch for this with DB columns that can be `NULL`, and with `map.get(key)` returning `null` into an `int`.
+
+**Weak spot:** correct but one-word answers; say the mechanism (`valueOf` cache, `intValue()` on null).
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -645,10 +684,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.4, wrapper classes and the Integer cache.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Next: A2.5, equals() and hashCode() contract.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A2.4 Wrappers, Integer cache | Revised | 25 Dec | Explain the mechanism, not one word |
 | A2.3 Pass-by-value | Revised | 25 Dec | First said pass-by-reference; swap() re-check correct. Lead with "always pass-by-value" |
 | A2.2 String vs StringBuilder vs StringBuffer | Revised | 24 Dec | Explain the why, not one word |
 | A2.1 String pool, == vs equals() | Revised | 24 Dec | `new String("x")` = up to 2 objects; `==` compares references, not type |
