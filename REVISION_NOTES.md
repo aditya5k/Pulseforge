@@ -928,11 +928,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.5, how HashSet uses HashMap.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A4.5 HashSet uses HashMap | Studied | 26 Dec | Set = no duplicates (size 1); element = key, PRESENT = value |
+| A4.5 HashSet uses HashMap | Revised | 26 Dec | Re-check correct; say "hashCode -> bucket", not only the analogy |
 | A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
 | A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
 | A3.5 throw vs throws, chaining | Revised | 25 Dec | Re-check correct; add "original error + stack trace lost" |
