@@ -757,7 +757,7 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A3.1 Checked vs unchecked | Studied | 25 Dec | ResourceNotFoundException is UNCHECKED; checked = compiler forces handling |
+| A3.1 Checked vs unchecked | Revised | 25 Dec | Re-check OK, but reasons were pasted; say them from memory |
 | A2.5 equals/hashCode contract | Revised | 25 Dec | State the two rules; skipped them twice |
 | A2.4 Wrappers, Integer cache | Revised | 25 Dec | Explain the mechanism, not one word |
 | A2.3 Pass-by-value | Revised | 25 Dec | First said pass-by-reference; swap() re-check correct. Lead with "always pass-by-value" |
