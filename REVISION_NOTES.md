@@ -26,6 +26,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A3.2 try-catch-finally and try-with-resources](#a32-try-catch-finally-and-try-with-resources)
 - [A3.4 Custom exceptions and A3.5 throw vs throws](#a34-custom-exceptions-and-a35-throw-vs-throws-exception-chaining)
 - [A4.1 Hierarchy and A4.2 ArrayList vs LinkedList](#a41-collections-hierarchy-and-a42-arraylist-vs-linkedlist)
+- [A4.5 How HashSet uses HashMap](#a45-how-hashset-uses-hashmap)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -771,6 +772,37 @@ Need fast add/remove at both ends (queue/stack)? Use `ArrayDeque`, not LinkedLis
 
 ---
 
+## A4.5 How HashSet uses HashMap
+
+A **Set never stores duplicates**. Adding `"payment"` twice leaves size **1**; the second `add` returns `false`.
+
+Inside, HashSet is a HashMap where **your element is the key** and the value is one shared dummy object:
+
+```java
+// simplified from the JDK
+private transient HashMap<E, Object> map;
+private static final Object PRESENT = new Object();
+
+public boolean add(E e)        { return map.put(e, PRESENT) == null; }  // null = key was new
+public boolean contains(Object o) { return map.containsKey(o); }
+public boolean remove(Object o)   { return map.remove(o) == PRESENT; }
+```
+
+Map keys are unique, so the set's elements are unique for free. Duplicates are detected with **`hashCode()` then `equals()`**
+(A2.5): a class used in a HashSet must override both.
+
+| `contains(x)` | How it works | Big-O |
+| --- | --- | --- |
+| HashSet | `hashCode()` → jump to one bucket → `equals()` on the few items there | O(1) average |
+| ArrayList | `equals()` against every element, one by one | O(n) |
+
+**PulseForge/DSA use:** removing duplicate IDs, "have I seen this before?" checks (Two Sum, longest substring without repeats).
+`LinkedHashSet` keeps insertion order; `TreeSet` keeps sorted order (O(log n)).
+
+**Mistake recorded:** said size 2 (forgot a Set rejects duplicates); skipped the internals.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -900,6 +932,7 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.5 HashSet uses HashMap | Studied | 26 Dec | Set = no duplicates (size 1); element = key, PRESENT = value |
 | A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
 | A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
 | A3.5 throw vs throws, chaining | Revised | 25 Dec | Re-check correct; add "original error + stack trace lost" |
