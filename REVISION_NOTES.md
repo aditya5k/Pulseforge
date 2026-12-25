@@ -896,12 +896,12 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4 Collections re-check.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.5, how HashSet uses HashMap.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A4.2 ArrayList vs LinkedList | Studied | 25 Dec | Map each Big-O to its operation; say why ArrayList |
-| A4.1 Collections hierarchy | Studied | 25 Dec | Skipped; Map is not a Collection |
+| A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
+| A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
 | A3.5 throw vs throws, chaining | Revised | 25 Dec | Re-check correct; add "original error + stack trace lost" |
 | A3.4 Custom exceptions | Implemented | 25 Dec | Explain super(message, cause); why RuntimeException |
 | A3.3 finally after return / System.exit() | Revised | 25 Dec | Runs after return (value saved first); not after System.exit() |
