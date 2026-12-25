@@ -25,6 +25,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A3.1 Checked vs unchecked exceptions](#a31-checked-vs-unchecked-exceptions-error-vs-exception)
 - [A3.2 try-catch-finally and try-with-resources](#a32-try-catch-finally-and-try-with-resources)
 - [A3.4 Custom exceptions and A3.5 throw vs throws](#a34-custom-exceptions-and-a35-throw-vs-throws-exception-chaining)
+- [A4.1 Hierarchy and A4.2 ArrayList vs LinkedList](#a41-collections-hierarchy-and-a42-arraylist-vs-linkedlist)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -735,6 +736,41 @@ Without the cause, you only know *that* it failed, not *why* (Ollama down? timeo
 
 ---
 
+## A4.1 Collections hierarchy and A4.2 ArrayList vs LinkedList
+
+```
+Iterable
+└── Collection                 (single elements)
+    ├── List   → ArrayList, LinkedList          ordered, duplicates allowed, index access
+    ├── Set    → HashSet, LinkedHashSet, TreeSet  no duplicates
+    └── Queue  → PriorityQueue, ArrayDeque (Deque), LinkedList
+
+Map (separate: key → value pairs)  → HashMap, LinkedHashMap, TreeMap, ConcurrentHashMap
+```
+
+`Map` is **not** a `Collection`: it stores **pairs**, so methods like `add(element)` don't fit. You get collection views from it: `keySet()`, `values()`, `entrySet()`.
+
+### ArrayList vs LinkedList
+
+| | ArrayList | LinkedList |
+| --- | --- | --- |
+| Inside | A resizable **array** (grows by 1.5×) | A **doubly linked list** of nodes (value + prev + next) |
+| `get(i)` | **O(1)**: jump straight to the index | **O(n)**: walk node by node |
+| Add/remove at the **end** | O(1) amortized | O(1) |
+| Add/remove at the **start** | **O(n)**: shift every element right | **O(1)**: relink the head |
+| Add/remove in the middle | O(n) (shifting) | O(n) to walk there, then O(1) to relink |
+| Memory | Compact | Extra 2 pointers per element |
+
+**Default: ArrayList.** Most code reads far more than it inserts at the front; `get(i)` is O(1); elements sit next to each other in memory,
+so the CPU cache makes it fast even for shifting. In practice ArrayList beats LinkedList almost everywhere.
+Need fast add/remove at both ends (queue/stack)? Use `ArrayDeque`, not LinkedList.
+
+**PulseForge:** JPA and `stream().toList()` return list types used for reading results, which is the ArrayList use case.
+
+**Weak spots:** skipped the hierarchy; Big-O answer didn't say which number belonged to which operation; no "why" for ArrayList.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -864,6 +900,8 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.2 ArrayList vs LinkedList | Studied | 25 Dec | Map each Big-O to its operation; say why ArrayList |
+| A4.1 Collections hierarchy | Studied | 25 Dec | Skipped; Map is not a Collection |
 | A3.5 throw vs throws, chaining | Revised | 25 Dec | Re-check correct; add "original error + stack trace lost" |
 | A3.4 Custom exceptions | Implemented | 25 Dec | Explain super(message, cause); why RuntimeException |
 | A3.3 finally after return / System.exit() | Revised | 25 Dec | Runs after return (value saved first); not after System.exit() |
