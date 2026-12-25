@@ -23,6 +23,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A2.4 Wrapper classes, autoboxing, Integer cache](#a24-wrapper-classes-autoboxing-integer-cache)
 - [A2.5 equals() and hashCode() contract](#a25-equals-and-hashcode-contract)
 - [A3.1 Checked vs unchecked exceptions](#a31-checked-vs-unchecked-exceptions-error-vs-exception)
+- [A3.2 try-catch-finally and try-with-resources](#a32-try-catch-finally-and-try-with-resources)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -628,6 +629,60 @@ and said `ResourceNotFoundException` is checked (it extends `RuntimeException`, 
 
 ---
 
+## A3.2 try-catch-finally and try-with-resources
+
+| Block | Runs when | Used for |
+| --- | --- | --- |
+| `try` | Always first | Code that might throw |
+| `catch` | Only if a matching exception is thrown | Handle it (log, return a fallback, rethrow) |
+| `finally` | **Always**, exception or not, even after `return` | **Cleanup**: close files, DB connections, release locks |
+
+```java
+static int test() {
+    try     { System.out.println("try");     return 1; }
+    catch (Exception e) { System.out.println("catch"); return 2; }
+    finally { System.out.println("finally"); }
+}
+// prints: try, finally, 1
+```
+
+`return 1` saves the value, then `finally` runs, then the method returns. Never `return` from `finally`: it overrides the try's return and swallows exceptions.
+`finally` does **not** run after `System.exit()` or if the JVM crashes.
+
+### try-with-resources (Java 7+)
+
+Declare the resource in brackets after `try`; Java **closes it automatically** when the block ends, success or failure.
+It works with any class that implements **`AutoCloseable`** (files, streams, JDBC connections).
+
+```java
+// Old way: long, easy to forget, close() can throw and hide the real error
+BufferedReader br = null;
+try {
+    br = new BufferedReader(new FileReader("a.txt"));
+    return br.readLine();
+} finally {
+    if (br != null) br.close();
+}
+
+// try-with-resources
+try (BufferedReader br = new BufferedReader(new FileReader("a.txt"))) {
+    return br.readLine();
+}   // br.close() called automatically
+```
+
+Why it is better:
+
+1. **Can't forget to close:** no resource leaks (open files, exhausted DB connection pool).
+2. **Less code:** no null check, no nested try in `finally`.
+3. **Keeps the real error:** if `close()` also fails, its exception is attached as **suppressed** instead of hiding the original one.
+4. Several resources close in **reverse order** of opening.
+
+In Spring, `JdbcTemplate` and JPA open and close connections for you; in plain JDBC code you would use try-with-resources.
+
+**Mistake recorded:** thought try-with-resources is better because `finally` "runs when not needed". It is about **automatic closing**.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -753,10 +808,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Next: A3.2, try-catch-finally and try-with-resources.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Next: A3.3, does finally run after return / System.exit().
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A3.2 try-catch-finally, try-with-resources | Studied | 25 Dec | try-with-resources = automatic close of AutoCloseable |
 | A3.1 Checked vs unchecked | Revised | 25 Dec | Re-check OK, but reasons were pasted; say them from memory |
 | A2.5 equals/hashCode contract | Revised | 25 Dec | State the two rules; skipped them twice |
 | A2.4 Wrappers, Integer cache | Revised | 25 Dec | Explain the mechanism, not one word |
