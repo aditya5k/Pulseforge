@@ -24,6 +24,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A2.5 equals() and hashCode() contract](#a25-equals-and-hashcode-contract)
 - [A3.1 Checked vs unchecked exceptions](#a31-checked-vs-unchecked-exceptions-error-vs-exception)
 - [A3.2 try-catch-finally and try-with-resources](#a32-try-catch-finally-and-try-with-resources)
+- [A3.4 Custom exceptions and A3.5 throw vs throws](#a34-custom-exceptions-and-a35-throw-vs-throws-exception-chaining)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -683,6 +684,57 @@ In Spring, `JdbcTemplate` and JPA open and close connections for you; in plain J
 
 ---
 
+## A3.4 Custom exceptions and A3.5 throw vs throws, exception chaining
+
+### throw vs throws
+
+| | `throw` | `throws` |
+| --- | --- | --- |
+| What | Actually throws **one** exception object, now | Declares that a method **might** throw these types |
+| Where | Inside a method body | In the method signature |
+| Followed by | An object: `throw new X(...)` | Class names: `throws IOException, SQLException` |
+
+```java
+// throw (IncidentService)
+throw new ResourceNotFoundException("Incident not found with id: " + id);
+
+// throws
+String load(Path p) throws IOException { return Files.readString(p); }
+```
+
+### Custom exceptions
+
+Extend `RuntimeException` (unchecked, for the A3.1 reasons: no `throws` clutter, one `@RestControllerAdvice` handler,
+`@Transactional` rollback). Give it a message constructor **and** a message + cause constructor:
+
+```java
+public class AiAnalysisException extends RuntimeException {
+    public AiAnalysisException(String message) { super(message); }
+    public AiAnalysisException(String message, Throwable cause) { super(message, cause); }
+}
+```
+
+A clear name (`ResourceNotFoundException`) says what went wrong and lets the handler map it to the right HTTP status (404).
+
+### Exception chaining
+
+Wrapping a low-level exception in your own **without losing the original**. Pass the caught exception as the **cause**:
+
+```java
+// Bad: the original error and its stack trace are thrown away
+catch (Exception e) { throw new AiAnalysisException("AI analysis failed"); }
+
+// Good: chained. Logs show "Caused by: ConnectException: Connection refused"
+catch (Exception e) { throw new AiAnalysisException("AI analysis failed", e); }
+```
+
+PulseForge already does this right in `SpringAiIncidentAnalyzer`: `throw new AiAnalysisException("Spring AI call failed: " + e.getMessage(), e);`
+Without the cause, you only know *that* it failed, not *why* (Ollama down? timeout? bad JSON?).
+
+**Weak spot:** answers were definitions without code; for chaining, name the actual problem (original exception lost).
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -812,6 +864,8 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A3.5 throw vs throws, chaining | Studied | 25 Dec | Chaining: pass the original exception as the cause |
+| A3.4 Custom exceptions | Implemented | 25 Dec | Explain super(message, cause); why RuntimeException |
 | A3.3 finally after return / System.exit() | Revised | 25 Dec | Runs after return (value saved first); not after System.exit() |
 | A3.2 try-catch-finally, try-with-resources | Revised | 25 Dec | Re-check from memory correct; add "less code" |
 | A3.1 Checked vs unchecked | Revised | 25 Dec | Re-check OK, but reasons were pasted; say them from memory |
