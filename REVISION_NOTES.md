@@ -33,6 +33,9 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A4.10 PriorityQueue and ArrayDeque](#a410-priorityqueue-and-arraydeque)
 - [A4.11 Immutable collections](#a411-immutable-collections-listof-vs-collectionsunmodifiablelist)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
+- [A5.1 Lambdas and functional interfaces](#a51-lambdas-and-functional-interfaces)
+- [A5.2 Method references](#a52-method-references)
+- [A5.4 Intermediate vs terminal operations](#a54-intermediate-vs-terminal-operations)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
 - [Progress log](#progress-log)
@@ -1063,6 +1066,58 @@ Average `get`/`put` is O(1).
 
 ---
 
+## A5.1 Lambdas and functional interfaces
+
+A lambda is a short way to write a method without a name, so behaviour can be passed as a value.
+It works only where Java expects a **functional interface**: an interface with exactly **one abstract method**
+(`default` and `static` methods are allowed, because they already have a body).
+
+| Interface | Takes → returns | Method | Example |
+| --- | --- | --- | --- |
+| `Predicate<T>` | T → boolean | `test` | `i -> i.getSeverity() == IncidentSeverity.CRITICAL` |
+| `Function<T,R>` | T → R | `apply` | `i -> i.getTitle()` |
+| `Consumer<T>` | T → nothing | `accept` | `i -> log.info(i.getTitle())` |
+| `Supplier<T>` | nothing → T | `get` | `() -> new Incident()` |
+
+**PulseForge:** `.orElseThrow(() -> new ResourceNotFoundException(...))` takes a `Supplier`, so the exception is created only if the value is missing.
+
+**Trap:** a lambda can use only local variables that are final or **effectively final** (never reassigned), so `count++` on a local variable inside a lambda does not compile.
+
+---
+
+## A5.2 Method references
+
+A shorter way to write a lambda that only calls one existing method.
+
+| Type | Method reference | Same as this lambda |
+| --- | --- | --- |
+| Static method | `ResponseEntity::ok` | `x -> ResponseEntity.ok(x)` |
+| Method of a specific object | `mapper::toResponse` | `s -> mapper.toResponse(s)` |
+| Method of each item | `Incident::getTitle` | `i -> i.getTitle()` |
+| Constructor | `ArrayList::new` | `() -> new ArrayList<>()` |
+
+With `mapper::toResponse` the item is the **argument**; with `Incident::getTitle` the method is called **on the item**.
+
+**Weak spot:** name which of the 4 types it is.
+
+---
+
+## A5.4 Intermediate vs terminal operations
+
+| | Intermediate | Terminal |
+| --- | --- | --- |
+| Returns | Another stream | A result, or nothing |
+| Runs | Lazily: waits for a terminal operation | Immediately, and starts the pipeline |
+| Examples | `filter`, `map`, `sorted`, `distinct` | `toList`, `collect`, `count`, `forEach`, `findFirst` |
+
+- No terminal operation → nothing runs, so a `println` inside `filter` prints nothing.
+- Items go through the pipeline **one at a time**; `findFirst` stops as soon as it has an answer. `sorted` needs every item first.
+- A stream can be used **once**; a second terminal operation throws `IllegalStateException`.
+
+**Weak spot:** say the exception name.
+
+---
+
 ## Java 8 Streams
 
 A stream is a pipeline: **source → intermediate operations (lazy) → one terminal operation**.
@@ -1153,10 +1208,13 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Section A5 (Java 8+) in progress.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A5.4 Intermediate vs terminal operations | Revised | 26 Dec | Say `IllegalStateException`; items flow one at a time |
+| A5.2 Method references | Studied | 26 Dec | Name the 4 types |
+| A5.1 Lambdas, functional interfaces | Studied | — | Quiz still to do |
 | A4.11 Immutable collections | Revised | 26 Dec | Name UnsupportedOperationException; List.copyOf |
 | A4.10 PriorityQueue, ArrayDeque | Revised | 26 Dec | Say min-heap / LIFO; Stack extends Vector (A1.7) |
 | A4.8 Fail-fast vs fail-safe | Revised | 26 Dec | Re-check correct; say "iterator checks modCount on next()" |
