@@ -31,6 +31,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A4.7 LinkedHashMap and LRU cache](#a47-linkedhashmap-and-lru-cache)
 - [A4.8 Fail-fast vs fail-safe iterators](#a48-fail-fast-vs-fail-safe-iterators-concurrentmodificationexception)
 - [A4.10 PriorityQueue and ArrayDeque](#a410-priorityqueue-and-arraydeque)
+- [A4.11 Immutable collections](#a411-immutable-collections-listof-vs-collectionsunmodifiablelist)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -1001,6 +1002,32 @@ queue.poll();   // 1  (FIFO: first in, first out)
 
 ---
 
+## A4.11 Immutable collections: List.of() vs Collections.unmodifiableList()
+
+| | `List.of(...)` / `List.copyOf(list)` (Java 9/10) | `Collections.unmodifiableList(list)` |
+| --- | --- | --- |
+| What it is | A **new, truly immutable** list | A read-only **view** over the original list |
+| `add` / `remove` / `set` | `UnsupportedOperationException` | `UnsupportedOperationException` |
+| Original list changes later | Not affected (it is its own copy) | **Visible through the view** |
+| `null` elements | Not allowed (`NullPointerException`) | Allowed |
+
+```java
+List<String> a = List.of("web-app", "auth");
+a.add("payment");                       // UnsupportedOperationException
+
+List<String> original = new ArrayList<>(List.of("web-app", "auth"));
+List<String> b = Collections.unmodifiableList(original);
+original.add("payment");
+System.out.println(b);                  // [web-app, auth, payment]: b is only a view
+```
+
+**For an immutable class (A1.9):** copy what the caller gives you with `List.copyOf(tags)`; use `List.of(...)` for fixed literal values.
+An `unmodifiableList` is not enough, because the caller still holds the original and can change it. Same for `Set.of`, `Map.of`, `Set.copyOf`, `Map.copyOf`.
+
+**Weak spot:** say the exception name (`UnsupportedOperationException`) and `List.copyOf` for copying.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -1126,10 +1153,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.11, immutable collections.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.11 Immutable collections | Revised | 26 Dec | Name UnsupportedOperationException; List.copyOf |
 | A4.10 PriorityQueue, ArrayDeque | Revised | 26 Dec | Say min-heap / LIFO; Stack extends Vector (A1.7) |
 | A4.8 Fail-fast vs fail-safe | Revised | 26 Dec | Re-check correct; say "iterator checks modCount on next()" |
 | A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
