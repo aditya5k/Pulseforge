@@ -29,6 +29,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A4.5 How HashSet uses HashMap](#a45-how-hashset-uses-hashmap)
 - [A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator](#a46-treemap--treeset-and-a49-comparable-vs-comparator)
 - [A4.7 LinkedHashMap and LRU cache](#a47-linkedhashmap-and-lru-cache)
+- [A4.8 Fail-fast vs fail-safe iterators](#a48-fail-fast-vs-fail-safe-iterators-concurrentmodificationexception)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -905,6 +906,50 @@ instead expires entries after 10 minutes (`spring.cache.redis.time-to-live=10m`)
 
 ---
 
+## A4.8 Fail-fast vs fail-safe iterators, ConcurrentModificationException
+
+Changing a list **while looping over it** with a for-each loop (except through the iterator) throws `ConcurrentModificationException`.
+
+```java
+List<String> services = new ArrayList<>(List.of("web-app", "auth", "payment"));
+for (String s : services) {
+    if (s.equals("web-app")) services.remove(s);   // ConcurrentModificationException
+}
+```
+
+**Why (fail-fast):** every `ArrayList` keeps a counter, `modCount`, that goes up on every add/remove. The iterator saves the count when it starts
+and checks it on each `next()`. If it changed, the iterator **fails fast**: it throws at once instead of silently skipping or repeating elements.
+
+**Edge case (verified by running it):** removing `"auth"`, the **second-to-last** element, throws **nothing**. After the remove,
+the size (2) equals the iterator's cursor (2), so `hasNext()` returns false and the loop ends before the check, silently skipping `"payment"`.
+Fail-fast is "best effort", not guaranteed; never rely on it.
+
+### Safe ways to remove
+
+```java
+Iterator<String> it = services.iterator();          // 1. Iterator.remove()
+while (it.hasNext()) if (it.next().equals("auth")) it.remove();
+
+services.removeIf(s -> s.equals("auth"));           // 2. removeIf (Java 8, simplest)
+
+List<String> kept = services.stream()               // 3. build a new list
+        .filter(s -> !s.equals("auth")).toList();
+```
+
+### Fail-fast vs fail-safe
+
+| | Fail-fast | Fail-safe (weakly consistent) |
+| --- | --- | --- |
+| Collections | `ArrayList`, `HashMap`, `HashSet` | `CopyOnWriteArrayList`, `ConcurrentHashMap` |
+| Change during loop | Throws `ConcurrentModificationException` | No exception |
+| How | Checks `modCount` | Loops over a **copy** (CopyOnWrite) or tolerates changes (CHM) |
+| Cost | None | CopyOnWrite copies the whole array on every write; may not see the newest changes |
+| Use for | Normal single-thread code | Many threads reading, few writing (e.g. listener lists) |
+
+**Weak spot:** skipped the why (modCount); didn't know fail-safe collections.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -1034,6 +1079,7 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.8 Fail-fast vs fail-safe | Studied | 26 Dec | Explain modCount; know CopyOnWriteArrayList |
 | A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
 | A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
 | A4.6 TreeMap / TreeSet | Studied | 26 Dec | Said O(n) twice; it is O(log n) (tree height) |
