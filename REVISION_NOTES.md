@@ -30,6 +30,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator](#a46-treemap--treeset-and-a49-comparable-vs-comparator)
 - [A4.7 LinkedHashMap and LRU cache](#a47-linkedhashmap-and-lru-cache)
 - [A4.8 Fail-fast vs fail-safe iterators](#a48-fail-fast-vs-fail-safe-iterators-concurrentmodificationexception)
+- [A4.10 PriorityQueue and ArrayDeque](#a410-priorityqueue-and-arraydeque)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -950,6 +951,56 @@ List<String> kept = services.stream()               // 3. build a new list
 
 ---
 
+## A4.10 PriorityQueue and ArrayDeque
+
+### PriorityQueue: always gives the smallest first
+
+Inside it is a **binary min-heap** (an array arranged as a tree where each parent ≤ its children).
+`poll()` always returns the **smallest** element, not the first added.
+
+```java
+PriorityQueue<Integer> pq = new PriorityQueue<>(List.of(5, 1, 8, 3));
+pq.poll();   // 1
+pq.poll();   // 3
+
+PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Collections.reverseOrder());   // largest first
+PriorityQueue<Incident> bySeverity =
+        new PriorityQueue<>(Comparator.comparing(Incident::getSeverity));           // any Comparator (A4.9)
+```
+
+| Operation | Big-O |
+| --- | --- |
+| `offer` / `add` | O(log n): bubble up |
+| `poll` | O(log n): bubble down |
+| `peek` | O(1): smallest is at the top |
+
+Printing or iterating a PriorityQueue is **not** sorted; only `poll()` order is.
+**DSA use:** top-K / Kth largest (heap of size K), merge K sorted lists, Dijkstra. **PulseForge idea:** process CRITICAL incidents first.
+
+### ArrayDeque: the stack and queue to use
+
+A resizable **circular array** with head and tail pointers: **O(1)** add/remove at both ends.
+
+```java
+Deque<Integer> stack = new ArrayDeque<>();
+stack.push(1); stack.push(2); stack.push(3);
+stack.pop();    // 3  (LIFO: last in, first out)
+
+Deque<Integer> queue = new ArrayDeque<>();
+queue.offer(1); queue.offer(2);
+queue.poll();   // 1  (FIFO: first in, first out)
+```
+
+**Why not the old `Stack` class:**
+
+1. `Stack extends Vector`: every method is `synchronized`, so it pays locking costs even in single-thread code.
+2. It inherits `get(i)`, `add(index, x)`, `remove(i)`, so anyone can break LIFO: the inheritance mistake from A1.7.
+3. ArrayDeque is faster and has no such leaks. It does not allow `null` elements.
+
+**Weak spot:** outputs without the why (min-heap; LIFO); missed the A1.7 inheritance reason.
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -1075,10 +1126,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.10, PriorityQueue and ArrayDeque.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.11, immutable collections.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.10 PriorityQueue, ArrayDeque | Revised | 26 Dec | Say min-heap / LIFO; Stack extends Vector (A1.7) |
 | A4.8 Fail-fast vs fail-safe | Revised | 26 Dec | Re-check correct; say "iterator checks modCount on next()" |
 | A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
 | A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
