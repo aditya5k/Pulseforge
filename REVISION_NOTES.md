@@ -19,25 +19,48 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A1.9 Immutable class](#a19-immutable-class)
 - [A2.1 String pool, == vs equals()](#a21-string-pool--vs-equals)
 - [A2.2 String vs StringBuilder vs StringBuffer](#a22-string-vs-stringbuilder-vs-stringbuffer)
-- [A2.3 Java is pass-by-value](#a23-java-is-pass-by-value-even-for-objects)
+- [A2.3 Java is pass-by-value (even for objects)](#a23-java-is-pass-by-value-even-for-objects)
 - [A2.4 Wrapper classes, autoboxing, Integer cache](#a24-wrapper-classes-autoboxing-integer-cache)
 - [A2.5 equals() and hashCode() contract](#a25-equals-and-hashcode-contract)
-- [A3.1 Checked vs unchecked exceptions](#a31-checked-vs-unchecked-exceptions-error-vs-exception)
+- [A3.1 Checked vs unchecked exceptions, Error vs Exception](#a31-checked-vs-unchecked-exceptions-error-vs-exception)
 - [A3.2 try-catch-finally and try-with-resources](#a32-try-catch-finally-and-try-with-resources)
-- [A3.4 Custom exceptions and A3.5 throw vs throws](#a34-custom-exceptions-and-a35-throw-vs-throws-exception-chaining)
-- [A4.1 Hierarchy and A4.2 ArrayList vs LinkedList](#a41-collections-hierarchy-and-a42-arraylist-vs-linkedlist)
+- [A3.4 Custom exceptions and A3.5 throw vs throws, exception chaining](#a34-custom-exceptions-and-a35-throw-vs-throws-exception-chaining)
+- [A4.1 Collections hierarchy and A4.2 ArrayList vs LinkedList](#a41-collections-hierarchy-and-a42-arraylist-vs-linkedlist)
 - [A4.5 How HashSet uses HashMap](#a45-how-hashset-uses-hashmap)
-- [A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator](#a46-treemap--treeset-and-a49-comparable-vs-comparator)
+- [A4.6 TreeMap / TreeSet and A4.9 Comparable vs Comparator](#a46-treemap--treeset-and-a49-comparable-vs-comparator)
 - [A4.7 LinkedHashMap and LRU cache](#a47-linkedhashmap-and-lru-cache)
-- [A4.8 Fail-fast vs fail-safe iterators](#a48-fail-fast-vs-fail-safe-iterators-concurrentmodificationexception)
+- [A4.8 Fail-fast vs fail-safe iterators, ConcurrentModificationException](#a48-fail-fast-vs-fail-safe-iterators-concurrentmodificationexception)
 - [A4.10 PriorityQueue and ArrayDeque](#a410-priorityqueue-and-arraydeque)
-- [A4.11 Immutable collections](#a411-immutable-collections-listof-vs-collectionsunmodifiablelist)
+- [A4.11 Immutable collections: List.of() vs Collections.unmodifiableList()](#a411-immutable-collections-listof-vs-collectionsunmodifiablelist)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [A5.1 Lambdas and functional interfaces](#a51-lambdas-and-functional-interfaces)
 - [A5.2 Method references](#a52-method-references)
+- [A5.3 Streams: the main operations](#a53-streams-the-main-operations)
 - [A5.4 Intermediate vs terminal operations](#a54-intermediate-vs-terminal-operations)
-- [Java 8 Streams](#java-8-streams)
-- [Multithreading basics](#multithreading-basics)
+- [A5.5 map vs flatMap](#a55-map-vs-flatmap)
+- [A5.6 Optional: right and wrong ways](#a56-optional-right-and-wrong-ways)
+- [A5.7 Parallel streams: when they hurt](#a57-parallel-streams-when-they-hurt)
+- [A5.8 record, var, text blocks, switch expressions](#a58-record-var-text-blocks-switch-expressions)
+- [A5.9 Ten stream questions to write by hand](#a59-ten-stream-questions-to-write-by-hand)
+- [A6.1 Thread vs Runnable vs Callable; start() vs run()](#a61-thread-vs-runnable-vs-callable-start-vs-run)
+- [A6.2 Thread lifecycle states](#a62-thread-lifecycle-states)
+- [A6.3 Race condition and synchronized](#a63-race-condition-and-synchronized)
+- [A6.4 volatile vs synchronized](#a64-volatile-vs-synchronized)
+- [A6.5 AtomicInteger and CAS](#a65-atomicinteger-and-cas)
+- [A6.6 ExecutorService, thread pools, Future](#a66-executorservice-thread-pools-future)
+- [A6.7 CompletableFuture](#a67-completablefuture)
+- [A6.8 Deadlock: 4 conditions and prevention](#a68-deadlock-4-conditions-and-prevention)
+- [A6.9 wait() / notify() vs sleep()](#a69-wait--notify-vs-sleep)
+- [A6.10 ReentrantLock vs synchronized](#a610-reentrantlock-vs-synchronized)
+- [A6.11 Spring @Async](#a611-spring-async)
+- [A6.12 Are Spring singleton beans thread-safe?](#a612-are-spring-singleton-beans-thread-safe)
+- [A7.1 JDK vs JRE vs JVM](#a71-jdk-vs-jre-vs-jvm)
+- [A7.2 Heap vs stack](#a72-heap-vs-stack)
+- [A7.3 Heap generations and Metaspace](#a73-heap-generations-and-metaspace)
+- [A7.4 Garbage collection](#a74-garbage-collection)
+- [A7.5 OutOfMemoryError vs StackOverflowError](#a75-outofmemoryerror-vs-stackoverflowerror)
+- [A7.6 Class loading](#a76-class-loading)
+- [A7.7 Strong, soft, weak and phantom references](#a77-strong-soft-weak-and-phantom-references)
 - [Progress log](#progress-log)
 
 ---
@@ -1060,6 +1083,8 @@ Average `get`/`put` is O(1).
 | Speed under load | Fast, unsafe | Slow | Fast |
 | Null keys/values | 1 null key, many null values | Not allowed | Not allowed |
 
+`Collections.synchronizedMap(map)` wraps any map with one lock for every call, like Hashtable. You must still lock it yourself while looping over it.
+
 **Why ConcurrentHashMap bans null:** if `get("x")` returns `null`, another thread can't tell whether `"x"` is absent or mapped to null.
 
 **Why plain HashMap is unsafe:** two threads doing `put` at once can overwrite each other's entries, and a resize can lose data.
@@ -1102,6 +1127,74 @@ With `mapper::toResponse` the item is the **argument**; with `Incident::getTitle
 
 ---
 
+## A5.3 Streams: the main operations
+
+**What:** a stream is a pipeline over data: **source → intermediate operations (lazy) → one terminal operation**. It never changes the source collection.
+
+| Operation | Type | What it does |
+| --- | --- | --- |
+| `filter` | Intermediate | Keep the items that match a condition |
+| `map` | Intermediate | Change each item into something else (1 → 1) |
+| `flatMap` | Intermediate | Turn each item into a stream and flatten (1 → many) |
+| `sorted`, `distinct`, `limit`, `skip` | Intermediate | Order, remove duplicates, take first n, skip first n |
+| `toList`, `collect`, `count`, `reduce` | Terminal | Build a result |
+| `anyMatch`, `allMatch`, `findFirst` | Terminal (short-circuit) | Stop as soon as the answer is known |
+
+### How to choose
+
+| The question says | Use |
+| --- | --- |
+| "only the ones that…" | `filter` |
+| "get the names/titles of…" | `map` |
+| "for each…" or "per…" | `groupingBy` |
+| "how many per…" | `groupingBy` + `counting()` |
+| "split into two" | `partitioningBy` |
+| "highest per…" | `groupingBy` + `maxBy(...)` |
+| "combine into one value" | `reduce`, or `sum()` on an `IntStream` |
+
+### groupingBy and partitioningBy
+
+The pattern is `groupingBy(KEY, WHAT_TO_DO_WITH_EACH_GROUP)`.
+
+```java
+// Full incidents per status (no second argument)
+Map<IncidentStatus, List<Incident>> byStatus = incidents.stream()
+        .collect(Collectors.groupingBy(Incident::getStatus));
+
+// Count per severity: counting() returns Long
+Map<IncidentSeverity, Long> countBySeverity = incidents.stream()
+        .collect(Collectors.groupingBy(Incident::getSeverity, Collectors.counting()));
+
+// Only the titles per severity
+Map<IncidentSeverity, List<String>> titles = incidents.stream()
+        .collect(Collectors.groupingBy(Incident::getSeverity,
+                Collectors.mapping(Incident::getTitle, Collectors.toList())));
+
+// Yes/no split: both keys, true and false, always exist
+Map<Boolean, List<Incident>> parts = incidents.stream()
+        .collect(Collectors.partitioningBy(i -> i.getStatus() == IncidentStatus.RESOLVED));
+```
+
+- `groupingBy` leaves out a key that has no items, so `get()` can return `null`.
+- Filter **before** `map`: after `map(Incident::getTitle)` the severity is gone.
+
+### reduce
+
+Combines all items into one value: a start value, then a rule for joining two values.
+
+```java
+int total = nums.stream().reduce(0, Integer::sum);
+int same  = nums.stream().mapToInt(Integer::intValue).sum();   // clearer, and avoids repeated boxing
+```
+
+**Say it in the interview:** "In PulseForge I use a stream to map entities to DTOs: `repository.findAll().stream().map(mapper::toResponse).toList()`. For counting rows per status I would use SQL `GROUP BY`, not load every row into Java."
+
+**Common mistakes:** forgetting the terminal operation, using a stream twice, changing outside variables inside a lambda, trying to `add` to the result of `toList()` (it is unmodifiable).
+
+**Weak spot:** fill-in-the-blanks correct, but still need to write one alone without help.
+
+---
+
 ## A5.4 Intermediate vs terminal operations
 
 | | Intermediate | Terminal |
@@ -1118,97 +1211,763 @@ With `mapper::toResponse` the item is the **argument**; with `Incident::getTitle
 
 ---
 
-## Java 8 Streams
+## A5.5 map vs flatMap
 
-A stream is a pipeline: **source → intermediate operations (lazy) → one terminal operation**.
-Nothing runs until the terminal operation, and a stream can be used only once.
-
-| Operation | Type | What it does |
-| --- | --- | --- |
-| `filter` | Intermediate | Keep items that match a condition |
-| `map` | Intermediate | Turn each item into something else (1 → 1) |
-| `flatMap` | Intermediate | Turn each item into a stream and flatten (1 → many) |
-| `sorted`, `distinct`, `limit` | Intermediate | Order, remove duplicates, cut |
-| `collect`, `count`, `reduce` | Terminal | Build a result |
-| `anyMatch`, `findFirst` | Terminal (short-circuit) | Stop as soon as the answer is known |
+**What:** `map` turns each item into **one** result. `flatMap` turns each item into a **stream**, then joins them all into one stream.
 
 ```java
-// Titles of OPEN incidents
-List<String> openTitles = incidents.stream()
-        .filter(i -> i.status() == Status.OPEN)
-        .map(Incident::title)
-        .toList();
+List<List<String>> teams = List.of(List.of("Asha", "Ravi"), List.of("Meera"));
 
-// Count per service
-Map<String, Long> perService = incidents.stream()
-        .collect(groupingBy(Incident::service, counting()));
-
-// Busiest service
-String busiest = perService.entrySet().stream()
-        .max(Map.Entry.comparingByValue())
-        .map(Map.Entry::getKey)
-        .orElse("No services");
-
-// Newest first
-incidents.stream().sorted(Comparator.comparing(Incident::startedAt).reversed()).toList();
-
-// All unique team members (flatMap)
-teams.values().stream().flatMap(List::stream).distinct().toList();
-
-// First resolved web-app incident, or a default (Optional)
-incidents.stream()
-        .filter(i -> i.service().equals("web-app"))
-        .filter(i -> i.status() == Status.RESOLVED)
-        .findFirst()
-        .map(Incident::title)
-        .orElse("No resolved incident");
+teams.stream().map(List::size).toList();         // [2, 1]
+teams.stream().flatMap(List::stream).toList();   // [Asha, Ravi, Meera]
 ```
 
-- `groupingBy` → a `Map` of groups; `partitioningBy` → a `Map<Boolean, List>` (two groups only).
-- `Optional` avoids returning `null`: use `map`, `orElse`, `orElseThrow`, never a bare `get()`.
-- Common mistakes: forgetting the terminal operation, reusing a stream, changing outside variables inside a lambda.
+| | `map` | `flatMap` |
+| --- | --- | --- |
+| Each item gives | One value | A stream of 0, 1 or many values |
+| Result for lists inside a list | Still nested | One flat list |
+| Use when | Changing each item | Each item **contains a collection** |
+
+**On Optional too:** if the function already returns an `Optional`, `map` gives `Optional<Optional<T>>`; `flatMap` gives `Optional<T>`.
+
+**Say it in the interview:** "All items from all orders in one list is `flatMap`, because each order contains a list. With `map` I would get a list of lists."
 
 ---
 
-## Multithreading basics
+## A5.6 Optional: right and wrong ways
 
-Threads sharing data without coordination cause **race conditions**; Java's tools give **atomicity** and **visibility**.
+**What:** a box that holds one value or nothing. **Why:** the return type itself warns the caller that the value may be missing, so there are fewer `NullPointerException`s.
 
-### Creating threads
+| Method | If the box is empty |
+| --- | --- |
+| `orElse(x)` | Returns `x`. `x` is **always** evaluated, even when a value is present |
+| `orElseGet(() -> x)` | Runs the lambda, **only** when empty |
+| `orElseThrow(() -> ex)` | Throws your exception |
+| `map(...)`, `filter(...)` | Stays empty, no error |
+| `ifPresent(...)` | Does nothing |
 
-- `extends Thread` uses up your one parent class.
-- `implements Runnable` (preferred): the class can still extend something else, and the task is separate from the thread.
-- `start()` creates a **new thread** and calls `run()` on it. Calling `run()` directly runs it on the current thread.
-- In real code, use an `ExecutorService` (thread pool) instead of `new Thread()`.
+```java
+// MonitoredServiceController: found → 200, empty → 404
+return service.getServiceById(id)
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.notFound().build());
+```
 
-### Race condition
+**orElse trap:** `findByEmail(email).orElse(createGuest())` runs `createGuest()` even when the user is found, because Java evaluates method arguments first. If it saves to the database, that is a real bug. Use `orElseGet(() -> createGuest())`.
 
-`count++` is three steps: read, add 1, write. Two threads can read the same value and both write the same result,
-so updates are lost. Two threads × 50,000 increments can end below 100,000.
+| Wrong | Why | Right |
+| --- | --- | --- |
+| `findById(id).get()` | Throws `NoSuchElementException` with no useful message | `orElseThrow(() -> new ResourceNotFoundException(...))` |
+| `Optional.of(value)` when it may be null | `NullPointerException` | `Optional.ofNullable(value)` |
+| `Optional` as a field or parameter | Not `Serializable`; adds a third state (null, empty, present) | Use it for return types |
+| Returning `null` from an `Optional` method | Breaks the whole point | `Optional.empty()` |
+| `Optional<List<T>>` | Two ways to say "nothing" | Return an empty list |
 
-| Tool | Visibility | Atomicity | Use for |
+---
+
+## A5.7 Parallel streams: when they hurt
+
+**What:** `parallelStream()` splits the data into chunks and processes them on several threads.
+**How:** by default all parallel streams in the app share one pool, the **common ForkJoinPool** (about one thread per CPU core).
+
+**When they hurt:**
+
+1. **Small data:** splitting and joining costs more than the work.
+2. **Blocking work (DB, HTTP):** it blocks the shared pool, so other parallel streams in the app slow down too.
+3. **Shared mutable state:** `list.parallelStream().forEach(result::add)` on an `ArrayList` loses items or throws. Use `collect` or `toList`.
+4. **Sources that split badly:** `LinkedList` is poor; `ArrayList`, arrays and ranges are good.
+5. **Order:** `forEach` does not keep order; `forEachOrdered` does but loses speed.
+
+**When they help:** a lot of data, CPU-heavy work, independent items, easy to split. **Measure before and after.**
+
+**Say it in the interview:** "I would not use one in a PulseForge request. A web server already handles many requests in parallel, and the slow part is the database, not the CPU."
+
+---
+
+## A5.8 record, var, text blocks, switch expressions
+
+### record (Java 16)
+
+**What:** a short class for immutable data. The compiler writes the constructor, accessors, `equals`, `hashCode` and `toString`.
+
+```java
+public record Range(int start, int end) {
+    public Range {                                   // compact constructor: validation
+        if (start > end) throw new IllegalArgumentException("start > end");
+    }
+}
+```
+
+- Accessors are `start()`, not `getStart()`.
+- A record is implicitly `final` and can't extend a class, but it can implement interfaces.
+- It is **shallowly** immutable: a `List` field can still be changed unless you use `List.copyOf` in the constructor.
+- **Can't be a JPA entity:** Hibernate needs a no-arg constructor and fields it can change. Good for DTOs, events and map keys.
+- **PulseForge:** `PageResponse<T>`, `IncidentCreatedEvent`, `AnalysisInput`, `AiAnalysisResult`.
+
+### var (Java 10)
+
+The compiler works out the type of a **local variable**: `var titles = new ArrayList<String>();`
+
+- Still **statically typed**: the type is fixed at compile time. It is not like JavaScript's `var`.
+- Not allowed for fields, method parameters, return types, or without a value (`var x;`, `var x = null;`).
+
+### Text blocks (Java 15)
+
+Multi-line strings between `"""`. No `\n` or `+` needed, and common indentation is removed.
+**PulseForge:** `IncidentPrompts.SYSTEM_PROMPT`, and `userPrompt()` uses a text block with `.formatted(...)`.
+
+### Switch expressions (Java 14)
+
+```java
+int responseMinutes = switch (severity) {
+    case CRITICAL -> 15;
+    case HIGH -> 60;
+    case MEDIUM, LOW -> 480;
+};
+```
+
+- Returns a value, and `->` has **no fall-through**, so no `break`.
+- With an enum it must cover **every** value. Add a new severity later and the code stops compiling, which is good: the compiler finds what you forgot.
+- For several lines in one case, use `{ ... yield value; }`.
+
+---
+
+## A5.9 Ten stream questions to write by hand
+
+Cover the code, write it yourself, then compare. Data for the employee questions:
+
+```java
+record Employee(String name, String dept, int salary) {}
+```
+
+**1. Squares of the even numbers**
+
+```java
+nums.stream().filter(n -> n % 2 == 0).map(n -> n * n).toList();
+```
+
+**2. Frequency of each character** (`LinkedHashMap` keeps the order of the word)
+
+```java
+Map<Character, Long> freq = word.chars()
+        .mapToObj(c -> (char) c)
+        .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
+```
+
+**3. First non-repeating character** (uses `freq` from question 2)
+
+```java
+Optional<Character> first = freq.entrySet().stream()
+        .filter(e -> e.getValue() == 1)
+        .map(Map.Entry::getKey)
+        .findFirst();
+```
+
+**4. Second highest salary** (`distinct` matters: 90, 90, 70 must give 70)
+
+```java
+Optional<Integer> second = employees.stream()
+        .map(Employee::salary)
+        .distinct()
+        .sorted(Comparator.reverseOrder())
+        .skip(1)
+        .findFirst();
+```
+
+**5. Duplicates in a list** (`Set.add` returns `false` if the item is already there; not safe for parallel streams)
+
+```java
+Set<Integer> seen = new HashSet<>();
+Set<Integer> duplicates = nums.stream().filter(n -> !seen.add(n)).collect(Collectors.toSet());
+```
+
+**6. Average salary per department**
+
+```java
+Map<String, Double> avg = employees.stream()
+        .collect(Collectors.groupingBy(Employee::dept, Collectors.averagingInt(Employee::salary)));
+```
+
+**7. Highest paid employee per department**
+
+```java
+Map<String, Optional<Employee>> top = employees.stream()
+        .collect(Collectors.groupingBy(Employee::dept,
+                Collectors.maxBy(Comparator.comparingInt(Employee::salary))));
+```
+
+**8. Keys of a map sorted by value, highest first**
+
+```java
+List<String> keys = map.entrySet().stream()
+        .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+        .map(Map.Entry::getKey)
+        .toList();
+```
+
+**9. Group anagrams** (words with the same sorted letters share a key)
+
+```java
+Map<String, List<String>> groups = words.stream()
+        .collect(Collectors.groupingBy(w -> {
+            char[] c = w.toCharArray();
+            Arrays.sort(c);
+            return new String(c);
+        }));
+```
+
+**10. List to Map, and duplicate keys**
+
+```java
+Map<String, Integer> salaryByName = employees.stream()
+        .collect(Collectors.toMap(Employee::name, Employee::salary));
+
+// Two employees share a dept: without the third argument this throws IllegalStateException
+Map<String, String> namesByDept = employees.stream()
+        .collect(Collectors.toMap(Employee::dept, Employee::name, (a, b) -> a + "&" + b));
+```
+
+### Check yourself: A5
+
+<details><summary>1. Can a functional interface have default methods?</summary>
+
+Yes. The rule is exactly one **abstract** method. Default methods already have a body, so the lambda still has only one method to implement. Example: `Comparator` has `reversed()`.
+</details>
+
+<details><summary>2. Why does count++ on a local variable inside a lambda not compile?</summary>
+
+A lambda captures a copy of a local variable, so the variable must be final or effectively final. Use `stream().count()`.
+</details>
+
+<details><summary>3. Rewrite mapper::toResponse as a lambda. Which functional interface is it?</summary>
+
+`s -> mapper.toResponse(s)`. It is a `Function`: it takes one type and returns another.
+</details>
+
+<details><summary>4. orElse vs orElseGet?</summary>
+
+`orElse` always evaluates its argument; `orElseGet` runs its lambda only when the Optional is empty.
+</details>
+
+<details><summary>5. Why can't a record be a JPA entity?</summary>
+
+Hibernate needs a no-arg constructor and must set the fields later. A record's fields are final.
+</details>
+
+---
+
+## A6.1 Thread vs Runnable vs Callable; start() vs run()
+
+**What:** a thread is a separate path of execution inside one program. Threads of one program share the **heap**, but each has its own **stack**.
+
+| | `extends Thread` | `Runnable` | `Callable<V>` |
 | --- | --- | --- | --- |
-| `volatile` | Yes | No | A flag read by many threads (`running = false`) |
-| `synchronized` | Yes | Yes | A block that must run one thread at a time |
-| `AtomicInteger` | Yes | Yes (CAS, no lock) | Counters |
+| Method | `run()` | `run()` | `call()` |
+| Returns a value | No | No | **Yes** |
+| Can throw checked exceptions | No | No | **Yes** |
+| Can extend another class | No | Yes | Yes |
+| Run it with | `start()` | `new Thread(r).start()` or a pool | `ExecutorService.submit()` → `Future<V>` |
 
-**Deadlock:** thread A holds lock 1 and waits for lock 2, while thread B holds lock 2 and waits for lock 1.
-Prevent it by always taking locks in the **same order**, or `tryLock` with a timeout.
+**Why Runnable over Thread:** Java allows only one parent class, and it separates the **task** from the **thread that runs it**, so a pool can run it.
 
-**CompletableFuture:** runs tasks asynchronously and chains what happens next (`supplyAsync`, `thenApply`, `thenCombine`, `join`).
+**start() vs run():** `start()` creates a new thread, which then calls `run()`. Calling `run()` directly is a normal method call on the **current** thread. Calling `start()` twice throws `IllegalThreadStateException`.
 
-### In Spring and PulseForge
+---
 
-- Spring beans are **singletons shared by all request threads**, so keep them stateless.
-- `@Async` runs a method on a background thread (`task-1`) instead of the request thread (`http-nio-8080-exec-3`).
-  It needs `@EnableAsync`, and must be called from **another bean** (a self-call skips the proxy).
-- Measured in PulseForge: without `@EnableAsync` the response took about 3 s; with it, about 85–200 ms.
+## A6.2 Thread lifecycle states
+
+| State | Meaning | How it gets there |
+| --- | --- | --- |
+| `NEW` | Created, not started | `new Thread(r)` |
+| `RUNNABLE` | Running, or ready and waiting for the CPU | `start()` |
+| `BLOCKED` | Waiting to **get a lock** | Another thread is inside the `synchronized` block |
+| `WAITING` | Waiting for another thread, no time limit | `wait()`, `join()` |
+| `TIMED_WAITING` | Waiting with a time limit | `sleep(1000)`, `wait(1000)` |
+| `TERMINATED` | Finished | `run()` ended or threw an exception |
+
+**Traps:** Java has no separate `RUNNING` state; `RUNNABLE` covers both. `BLOCKED` waits for a **lock**, `WAITING` waits for a **signal or for another thread to finish**. A finished thread can't be started again.
+
+---
+
+## A6.3 Race condition and synchronized
+
+**What:** a race condition is when the result depends on the timing of threads that share data.
+**Example:** `count++` is three steps: read, add 1, write. Two threads can both read 5 and both write 6, so one update is lost.
+
+**Fix:** `synchronized` lets only one thread at a time hold an object's **intrinsic lock** (monitor).
+
+```java
+public synchronized void increment() { count++; }     // locks "this"
+
+public void increment() {
+    prepare();                                        // not locked: other threads can run this
+    synchronized (lock) { count++; }                  // locks only the part that needs it
+}
+private final Object lock = new Object();
+```
+
+| | Synchronized method | Synchronized block |
+| --- | --- | --- |
+| Lock | `this` (or the `Class` object if the method is `static`) | Any object you choose |
+| Covers | The whole method | Only the lines that need it |
+| Prefer | Short methods | Usually: the lock is held for less time |
+
+- It gives **atomicity** (one at a time) and **visibility** (the next thread sees the changes).
+- It is **reentrant**: a thread that holds a lock can enter another block with the same lock.
+- **Trap:** a `static synchronized` and an instance `synchronized` method use **different locks**, so they don't block each other.
+
+**In PulseForge:** "check that an incident has no analysis, then save" is also a race, but between app instances. `synchronized` works only inside one JVM, so the real protection is the **unique constraint** in the database.
+
+---
+
+## A6.4 volatile vs synchronized
+
+**What:** `volatile` makes sure every read sees the latest write. Without it, a thread may keep using an old value and never notice a change.
+
+```java
+private volatile boolean running = true;
+
+public void stop() { running = false; }                // called by thread A
+public void run()  { while (running) { doWork(); } }   // thread B sees the change and stops
+```
+
+| | `volatile` | `synchronized` |
+| --- | --- | --- |
+| Visibility | Yes | Yes |
+| Atomicity of `count++` | **No** | Yes |
+| Blocks other threads | No | Yes |
+| Use for | A simple flag | Several steps that must happen together |
+
+**Say it in the interview:** "`volatile` gives visibility only. It suits a stop flag, but `count++` still loses updates, because read-add-write is three steps."
+
+**Follow-up:** double-checked locking in a singleton needs a `volatile` instance field; otherwise another thread can see a half-built object.
+
+---
+
+## A6.5 AtomicInteger and CAS
+
+**What:** `AtomicInteger` is a counter that is thread-safe **without a lock**.
+**How: CAS (compare-and-swap)**, one CPU instruction: "set it to 6 **only if** it is still 5". If another thread changed it, read again and retry.
+
+```java
+AtomicInteger count = new AtomicInteger();
+count.incrementAndGet();             // like ++count
+count.compareAndSet(5, 6);           // true only if the value was 5
+```
+
+| | `synchronized` | `AtomicInteger` |
+| --- | --- | --- |
+| Approach | Pessimistic: lock first | Optimistic: try, retry if changed |
+| Blocks threads | Yes | No |
+| Use for | Several variables or steps together | One counter or one value |
+
+**Follow-ups:** with very many threads, retries add up, so `LongAdder` is faster for counters. **ABA problem:** a value goes A → B → A and CAS doesn't notice; `AtomicStampedReference` adds a version number. Same idea as `@Version` optimistic locking in JPA.
+
+---
+
+## A6.6 ExecutorService, thread pools, Future
+
+**What:** a thread pool keeps some threads alive and gives them tasks from a queue.
+**Why:** creating a thread is expensive (each has its own stack, often about 1 MB reserved), and unlimited threads can crash the app.
+
+```java
+ExecutorService pool = Executors.newFixedThreadPool(4);
+try {
+    Future<Integer> future = pool.submit(() -> 40 + 2);   // a Callable
+    Integer result = future.get(2, TimeUnit.SECONDS);     // BLOCKS until done or timeout
+} finally {
+    pool.shutdown();
+}
+```
+
+| Pool | Behaviour | Risk |
+| --- | --- | --- |
+| `newFixedThreadPool(n)` | n threads | Unlimited queue: memory can fill up |
+| `newCachedThreadPool()` | Creates threads as needed | Unlimited threads |
+| `newSingleThreadExecutor()` | One thread, tasks in order | Slow if tasks pile up |
+| `newScheduledThreadPool(n)` | Delayed or repeated tasks | — |
+
+**`shutdown()` vs `shutdownNow()`:** `shutdown()` takes no new tasks but finishes the queued ones. `shutdownNow()` interrupts running tasks and returns the ones that never started. Forget both and the app may never exit.
+
+**ThreadPoolExecutor order (common question):** core threads fill up → tasks go to the **queue** → only when the queue is **full** are extra threads created, up to the maximum → then new tasks are **rejected** (`RejectedExecutionException`). For production, use this class with a **bounded queue**.
+
+**Trap:** an exception inside `submit()` is hidden in the `Future`. You see it only when you call `get()`, wrapped in `ExecutionException`.
+
+---
+
+## A6.7 CompletableFuture
+
+**What:** a `Future` you can chain. With a plain `Future` you must block with `get()`; here you say what happens next.
+
+```java
+CompletableFuture<String> user  = CompletableFuture.supplyAsync(() -> loadUser());
+CompletableFuture<Integer> open = CompletableFuture.supplyAsync(() -> countOpen());
+
+String text = user
+        .thenCombine(open, (u, n) -> u + " has " + n + " incidents")
+        .exceptionally(ex -> "unavailable")
+        .join();
+```
+
+| Method | Use |
+| --- | --- |
+| `supplyAsync` / `runAsync` | Start a task with / without a result |
+| `thenApply` | Change the result (like `map`) |
+| `thenCompose` | The next step also returns a CompletableFuture (like `flatMap`) |
+| `thenCombine` | Join the results of **two** independent tasks |
+| `allOf` | Wait for many |
+| `exceptionally`, `handle`, `whenComplete` | Deal with errors |
+| `join` vs `get` | Both block; `join` throws unchecked `CompletionException`, `get` throws checked exceptions |
+
+**Trap:** without your own executor, tasks run on the common ForkJoinPool. For blocking work, pass one: `supplyAsync(task, executor)`.
+
+**PulseForge:** `IncidentEventPublisher` calls `kafkaTemplate.send(...).whenComplete((result, ex) -> ...)`. The thread doesn't wait for Kafka; the callback logs success or failure.
+
+**Say it in the interview:** "Two independent 200 ms calls take about 200 ms together instead of 400 ms, because `thenCombine` lets them run at the same time."
+
+---
+
+## A6.8 Deadlock: 4 conditions and prevention
+
+**What:** two or more threads wait for each other forever. Thread A holds lock 1 and wants lock 2; thread B holds lock 2 and wants lock 1.
+
+All **four Coffman conditions** must be true at once:
+
+| Condition | Meaning | How to break it |
+| --- | --- | --- |
+| Mutual exclusion | Only one thread can hold the lock | Share nothing, or use immutable data |
+| Hold and wait | Holds one lock while waiting for another | Take all locks at once |
+| No preemption | A lock can't be taken away | `tryLock` with a timeout, then release and retry |
+| Circular wait | A waits for B, B waits for A | **Always take locks in the same order** (the usual fix) |
+
+```java
+// Transfer: always lock the smaller id first, whichever way the money moves
+Account first  = from.id() < to.id() ? from : to;
+Account second = from.id() < to.id() ? to : from;
+synchronized (first) {
+    synchronized (second) { move(from, to, amount); }
+}
+```
+
+**How to find one:** take a thread dump with `jstack <pid>`; it prints "Found one Java-level deadlock".
+**Databases too:** two transactions updating rows in opposite order can deadlock. MySQL notices, rolls one back, and you retry it.
+
+**Weak spot:** name all 4 conditions, then say lock ordering.
+
+---
+
+## A6.9 wait() / notify() vs sleep()
+
+| | `wait()` | `sleep()` |
+| --- | --- | --- |
+| Belongs to | `Object` | `Thread` (static) |
+| Lock | **Releases** it | **Keeps** it |
+| Must be inside `synchronized` | Yes, or `IllegalMonitorStateException` | No |
+| Wakes up when | `notify()` / `notifyAll()`, or a timeout | The time is over |
+| Use for | Threads working together | A pause |
+
+```java
+// Producer-consumer: the consumer side
+synchronized (queue) {
+    while (queue.isEmpty()) queue.wait();   // while, NOT if
+    process(queue.remove());
+    queue.notifyAll();
+}
+```
+
+- **Why `while`, not `if`:** a thread can wake up with no signal (a **spurious wakeup**), or another thread may have taken the item first. Always check again.
+- **Why are they in `Object`?** Because every object can be a lock, and you wait on the lock.
+- `notify()` wakes one waiting thread; `notifyAll()` wakes all and is safer.
+- **In real code** use a `BlockingQueue`: `put()` and `take()` do all of this for you.
+
+---
+
+## A6.10 ReentrantLock vs synchronized
+
+**What:** `ReentrantLock` is a lock you take and release yourself, with more control.
+
+```java
+private final ReentrantLock lock = new ReentrantLock();
+
+if (lock.tryLock(1, TimeUnit.SECONDS)) {
+    try { update(); }
+    finally { lock.unlock(); }          // ALWAYS in finally
+} else {
+    // could not get the lock: do something else
+}
+```
+
+| | `synchronized` | `ReentrantLock` |
+| --- | --- | --- |
+| Release | Automatic, even on an exception | You must call `unlock()` in `finally` |
+| Give up after a time | No | `tryLock(timeout)` |
+| Can be interrupted while waiting | No | `lockInterruptibly()` |
+| Fair order (longest waiting first) | No | `new ReentrantLock(true)`, slower |
+| Several wait conditions | One per lock | `newCondition()` many times |
+
+**Both are reentrant.** Default to `synchronized` because it is simpler and can't be left locked. Use `ReentrantLock` when you need a timeout, fairness or interruption. For many readers and few writers, look at `ReentrantReadWriteLock`.
+
+---
+
+## A6.11 Spring @Async
+
+**What:** runs a method on another thread, so the caller doesn't wait.
+**How:** `@EnableAsync` on a config class, `@Async` on a method. Spring wraps the bean in a **proxy**; the proxy hands the call to a thread pool.
+
+```java
+@Async
+public CompletableFuture<Report> buildReport(Integer id) {
+    return CompletableFuture.completedFuture(createReport(id));
+}
+```
+
+**Rules and traps:**
+
+1. **Self-call doesn't work:** `this.buildReport()` skips the proxy, so it runs on the same thread. Call it from another bean. Same reason as `@Transactional` and `@Cacheable`.
+2. The method can't be `private`: the proxy can't override it.
+3. Return `void` or a `CompletableFuture`. With `void`, the caller never sees the exception; handle it with an `AsyncUncaughtExceptionHandler`.
+4. **Transactions and the logged-in user don't follow** to the new thread, because both are stored per thread (`ThreadLocal`).
+5. Configure the pool. Spring Boot's default has 8 core threads and an unlimited queue.
+6. If the app crashes, waiting tasks are **lost**.
+
+**PulseForge:** measured while learning: about 3 s without `@EnableAsync`, about 85–200 ms with it. `@Async` is **not in the current code**; notifications go through Kafka.
+
+**Say it in the interview:** "I tried `@Async` first, then used Kafka, because `@Async` tasks live in memory and are lost in a crash. Kafka stores the event, and I get retries and a dead-letter topic."
+
+---
+
+## A6.12 Are Spring singleton beans thread-safe?
+
+**No, not automatically.** Spring creates **one** object and every request thread shares it. Spring does nothing to protect its fields.
+
+**In practice they are safe when they are stateless.** Local variables live on each thread's own stack, so they are not shared.
+
+```java
+@Service
+public class IncidentService {
+    private final IncidentRepository repository;   // safe: never changes after construction
+    private int requestCount;                      // UNSAFE: shared and changing (example, not real code)
+}
+```
+
+**Fixes, best first:** keep no state → use `AtomicInteger` or `ConcurrentHashMap` → keep state in the database or Redis → use another scope (`request`, `prototype`).
+
+**PulseForge:** services only have `private final` dependencies, so they are stateless. The logged-in user isn't in a field; it is in the `SecurityContextHolder`, which keeps it per thread.
+
+### Check yourself: A6
+
+<details><summary>1. Two threads run count++ 50,000 times each on a volatile int. Is the result 100,000?</summary>
+
+Not guaranteed. `volatile` gives visibility, not atomicity, so updates are lost. Use `AtomicInteger` or `synchronized`.
+</details>
+
+<details><summary>2. A thread calls sleep() inside a synchronized block. Can another thread enter the block?</summary>
+
+No. `sleep()` keeps the lock. `wait()` would release it.
+</details>
+
+<details><summary>3. A pool has core 2, max 4 and a queue of 10. How many threads run when 5 tasks arrive?</summary>
+
+Two. The other three wait in the queue. Extra threads are created only when the queue is full.
+</details>
+
+<details><summary>4. Name the four deadlock conditions and the usual fix.</summary>
+
+Mutual exclusion, hold and wait, no preemption, circular wait. Take locks in the same order everywhere.
+</details>
+
+<details><summary>5. Why did @Async not work when called from the same class?</summary>
+
+A self-call uses `this`, not the Spring proxy, and the proxy is what moves the call to another thread.
+</details>
+
+---
+
+## A7.1 JDK vs JRE vs JVM
+
+| | What it is | Contains |
+| --- | --- | --- |
+| **JVM** | The engine that runs bytecode | Class loader, memory areas, interpreter, JIT compiler, garbage collector |
+| **JRE** | What you need to **run** Java | JVM + standard libraries |
+| **JDK** | What you need to **write** Java | JRE + tools: `javac`, `jar`, `jstack`, `jmap`, debugger |
+
+**How code runs:** `Incident.java` → `javac` → `Incident.class` (**bytecode**) → the JVM interprets it → the **JIT** compiler turns code that runs often ("hot" code) into fast machine code.
+
+**Why "write once, run anywhere":** bytecode is the same on every system. The **JVM** is different for each operating system. So Java is platform-independent, but the JVM is not.
+
+**PulseForge:** the project targets Java 17. Building needs a JDK; running the finished jar needs only a Java runtime, so a Docker image can use the smaller one.
+
+---
+
+## A7.2 Heap vs stack
+
+| | Stack | Heap |
+| --- | --- | --- |
+| Holds | Method calls, local variables, references | Objects, arrays, instance fields |
+| Belongs to | One thread | All threads (shared) |
+| Freed | When the method returns | By the garbage collector |
+| Size | Small (`-Xss`) | Large (`-Xms` start, `-Xmx` maximum) |
+| When full | `StackOverflowError` | `OutOfMemoryError` |
+| Thread-safe | Yes, it isn't shared | No, needs coordination |
+
+```java
+void create() {
+    int id = 7;                         // stack: the value
+    Incident incident = new Incident(); // stack: the reference; heap: the object
+}                                       // both locals are gone; the object can now be collected
+```
+
+**Traps:** a primitive that is a **field** lives on the **heap**, inside its object. The String pool is in the heap too (since Java 7). Static fields belong to the class and are kept on the heap in modern JVMs.
+
+**Link to A2.3:** pass-by-value copies what is on the stack. For objects, that is the reference, so both copies point to the same heap object.
+
+---
+
+## A7.3 Heap generations and Metaspace
+
+**Why generations:** most objects **die young** (a DTO lives for one request). So the JVM checks the new objects often and the old ones rarely.
+
+| Area | What is in it |
+| --- | --- |
+| **Eden** (young) | Newly created objects |
+| **Survivor S0 / S1** (young) | Objects that survived at least one young GC |
+| **Old** | Objects that survived many GCs, for example Spring beans and caches |
+| **Metaspace** (not heap) | Class information: methods, field names, annotations |
+
+**Life of an object:** created in Eden → Eden fills up → **minor GC** → survivors move to a survivor space and their age goes up by 1 → after enough rounds (at most 15) they move to Old (**promotion**).
+
+- **G1** keeps the same idea, but splits the heap into many equal **regions**, each acting as Eden, survivor or old.
+- **Metaspace replaced PermGen in Java 8.** It uses native memory and grows by default, so set `-XX:MaxMetaspaceSize` to limit it.
+
+---
+
+## A7.4 Garbage collection
+
+**What:** the JVM automatically frees objects that can't be reached any more.
+
+**When can an object be collected?** When there is no path to it from a **GC root**: local variables of running threads, static fields, active threads, JNI references.
+
+```java
+Incident i = new Incident();
+i = null;                       // no reference left: the object can be collected
+```
+
+**Circular references are fine:** if A and B point only to each other, no root reaches them, so both are collected. Java doesn't count references.
+
+**Steps:** **mark** the reachable objects → **sweep** the rest → **compact** so free memory is in one piece.
+
+| | Minor GC | Full GC |
+| --- | --- | --- |
+| Cleans | Young generation | The whole heap |
+| Speed | Fast, frequent | Slow, should be rare |
+
+| Collector | Good for |
+| --- | --- |
+| Serial | Small apps, one CPU |
+| Parallel | Highest throughput, batch jobs |
+| **G1** (default since Java 9 on server-class machines) | A balance: aims for a pause goal, 200 ms by default |
+| ZGC | Very short pauses, very large heaps |
+
+- **Stop-the-world:** the app's threads pause during parts of a GC. Modern collectors keep these pauses short.
+- `System.gc()` is only a **request**; the JVM may ignore it. `finalize()` is deprecated; use try-with-resources.
+
+**Can Java leak memory?** Yes: objects you no longer need but still reference. Examples: a static `Map` that only grows, a cache with no limit, a `ThreadLocal` not cleared in a thread pool.
+
+**PulseForge:** the Redis cache has a TTL and lives outside the JVM, so it can't fill the heap the way a static `HashMap` could.
+
+---
+
+## A7.5 OutOfMemoryError vs StackOverflowError
+
+Both are **`Error`s**, not exceptions (A3.1). Fix the cause; don't catch them.
+
+| | `StackOverflowError` | `OutOfMemoryError` |
+| --- | --- | --- |
+| Which memory | One thread's stack | Usually the heap |
+| Usual cause | Recursion with no or wrong base case | Too many live objects, or a leak |
+| Affects | That thread | The whole app |
+| Fix | Correct the base case, or use a loop | Find the leak, load less, then maybe raise `-Xmx` |
+
+**OutOfMemoryError messages:** `Java heap space` · `Metaspace` · `GC overhead limit exceeded` (nearly all the time goes to GC) · `unable to create native thread` (too many threads).
+
+**How to investigate:** run with `-XX:+HeapDumpOnOutOfMemoryError`, open the dump in Eclipse MAT, and see which objects hold the memory.
+
+**PulseForge examples:**
+
+- **StackOverflowError:** two entities that point at each other and are turned into JSON directly loop forever. Returning DTOs avoids it.
+- **OutOfMemoryError:** `findAll()` on a huge table loads every row. `GET /api/incidents` uses `Pageable` so it loads one page. `getAllServices()` still uses `findAll()`: fine for a small table, but say you know the limit.
+
+---
+
+## A7.6 Class loading
+
+**What:** the JVM loads a class the **first time it is needed**, not all at startup.
+
+| Loader | Loads |
+| --- | --- |
+| **Bootstrap** | Core Java (`java.lang.String`). `String.class.getClassLoader()` returns `null` |
+| **Platform** (called Extension before Java 9) | Other JDK modules, such as `java.sql` |
+| **Application** | Your classes and your dependencies |
+
+**Parent delegation:** a loader asks its **parent first** and loads the class itself only if the parent can't. **Why:** security, so nobody can replace `java.lang.String` with their own; and core classes are loaded only once.
+
+**Steps:** **Load** (read the `.class` file) → **Link** (verify the bytecode, prepare static fields with default values, resolve references) → **Initialize** (run static blocks and set static values).
+
+| Error | Meaning |
+| --- | --- |
+| `ClassNotFoundException` | **Checked exception.** You asked by name (`Class.forName`) and it isn't on the classpath |
+| `NoClassDefFoundError` | **Error.** It was there at compile time but is missing at runtime |
+| `NoSuchMethodError` | **Error.** The class was found, but in a **different version** without that method |
+
+**PulseForge:** the dependency conflict was a `NoSuchMethodError`: two libraries needed different versions of the same jar. `./mvnw dependency:tree` shows where each version comes from.
+
+---
+
+## A7.7 Strong, soft, weak and phantom references
+
+They tell the garbage collector how much you want to keep an object.
+
+| Reference | Collected when | Used for |
+| --- | --- | --- |
+| **Strong** (`Incident i = ...`) | Never, while it is reachable | Normal code |
+| **Soft** (`SoftReference`) | Memory is running low, before an `OutOfMemoryError` | Simple memory-sensitive caches |
+| **Weak** (`WeakReference`) | The next GC that finds it | `WeakHashMap`: the entry goes when nobody else uses the key |
+| **Phantom** (`PhantomReference`) | Already unreachable; `get()` always returns `null` | Cleanup work after collection |
+
+**Say it in the interview:** "I haven't needed them directly. For caching I use Redis with a TTL, because soft references give no control over when entries disappear."
+
+### Check yourself: A7
+
+<details><summary>1. Is Java platform-independent? Is the JVM?</summary>
+
+Java bytecode is. The JVM is not: each operating system has its own.
+</details>
+
+<details><summary>2. An object has an int field. Is that int on the stack or the heap?</summary>
+
+On the heap, inside the object. Only local variables are on the stack.
+</details>
+
+<details><summary>3. Objects A and B reference each other and nothing else references them. Are they collected?</summary>
+
+Yes. No GC root can reach them, and Java uses reachability, not reference counting.
+</details>
+
+<details><summary>4. Can Java have a memory leak with a garbage collector?</summary>
+
+Yes. If something still references an object, it can't be collected, for example a static Map that only grows.
+</details>
+
+<details><summary>5. ClassNotFoundException vs NoClassDefFoundError?</summary>
+
+The first is a checked exception from loading a class by name. The second is an Error: the class existed at compile time but is missing at runtime.
+</details>
 
 ---
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Section A5 (Java 8+) in progress.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
@@ -1243,7 +2002,8 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 | A1.2 Abstraction vs encapsulation | Revised | 15 Dec | Give an example for each |
 | A1.1 4 pillars of OOP | Revised | 15 Dec | Say "dynamic method dispatch"; don't claim `resolve()` exists |
 | A1.3 Interface vs abstract class | Revised | 14 Dec | Constructors/state; single vs multiple inheritance |
-| Multithreading basics + @Async | Studied | Early Dec | Not re-checked yet |
-| Java 8 Streams | Studied | Early Dec | Not re-checked yet |
+| A5.3 Streams | Studied | — | Fill-in correct 26 Dec; write one alone |
+| A6 Multithreading | Studied | — | Notes written 26 Dec; not quizzed yet |
+| A7 JVM & memory | Not started | — | Notes written 26 Dec; read, then quiz |
 | A4.3 HashMap internals | Revised | 26 Dec | Steps correct; add `equals()`, linked list then tree after 8, resize at 0.75 |
 | A4.4 ConcurrentHashMap | Studied | Late Nov | Not re-checked yet |
