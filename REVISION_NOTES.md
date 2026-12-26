@@ -848,7 +848,16 @@ incidents.sort(Comparator.comparing(Incident::getSeverity)
 
 Use `Integer.compare(a, b)`, never `a - b`: subtraction can overflow for large values and give the wrong sign.
 
-**Mistake recorded:** guessed "Comparable is a library, Comparator a method"; skipped O(log n) and the newest-first sort.
+**Easiest way to remember: who decides the order?**
+
+- **Comparable** = "I know how to sort myself": `String` sorts A→Z with no help. Inside the class, `compareTo(other)`, one order.
+- **Comparator** = "I'll tell you how to sort them": `Incident` sorted by date, severity or title, and the class never changes. Outside, `compare(a, b)`, many orders.
+- Both are **interfaces**, not methods or libraries.
+
+**Why O(log n):** each step down a balanced tree halves what is left; 1,000,000 elements ≈ 20 levels.
+
+**Mistakes recorded:** called Comparable/Comparator "a library / a method / predefined functions" (took 3 tries);
+said TreeSet `add` is O(n) twice (it is O(log n)).
 
 ---
 
@@ -977,12 +986,12 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.7, LinkedHashMap and LRU cache.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A4.9 Comparable vs Comparator | Studied | 26 Dec | compareTo inside the class vs compare(a,b) outside |
-| A4.6 TreeMap / TreeSet | Studied | 26 Dec | O(log n), red-black tree |
+| A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
+| A4.6 TreeMap / TreeSet | Studied | 26 Dec | Said O(n) twice; it is O(log n) (tree height) |
 | A4.5 HashSet uses HashMap | Revised | 26 Dec | Re-check correct; say "hashCode -> bucket", not only the analogy |
 | A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
 | A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
