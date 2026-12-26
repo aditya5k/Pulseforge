@@ -3,7 +3,7 @@
 Personal revision notes for Java backend interviews, with PulseForge as the example for every topic.
 Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 
-**Last updated:** 24 Dec 2026
+**Last updated:** 26 Dec 2026
 
 ## Contents
 
@@ -1162,12 +1162,12 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 | A4.8 Fail-fast vs fail-safe | Revised | 26 Dec | Re-check correct; say "iterator checks modCount on next()" |
 | A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
 | A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
-| A4.6 TreeMap / TreeSet | Studied | 26 Dec | Said O(n) twice; it is O(log n) (tree height) |
+| A4.6 TreeMap / TreeSet | Studied | 26 Dec | O(log n) now correct; still give the why (balanced red-black tree, height about log n) |
 | A4.5 HashSet uses HashMap | Revised | 26 Dec | Re-check correct; say "hashCode -> bucket", not only the analogy |
 | A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
 | A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
 | A3.5 throw vs throws, chaining | Revised | 25 Dec | Re-check correct; add "original error + stack trace lost" |
-| A3.4 Custom exceptions | Implemented | 25 Dec | Explain super(message, cause); why RuntimeException |
+| A3.4 Custom exceptions | Revised | 26 Dec | Re-check correct; add stack trace / `Caused by`, and that the service catches it in one place |
 | A3.3 finally after return / System.exit() | Revised | 25 Dec | Runs after return (value saved first); not after System.exit() |
 | A3.2 try-catch-finally, try-with-resources | Revised | 25 Dec | Re-check from memory correct; add "less code" |
 | A3.1 Checked vs unchecked | Revised | 25 Dec | Re-check OK, but reasons were pasted; say them from memory |
@@ -1187,4 +1187,5 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 | A1.3 Interface vs abstract class | Revised | 14 Dec | Constructors/state; single vs multiple inheritance |
 | Multithreading basics + @Async | Studied | Early Dec | Not re-checked yet |
 | Java 8 Streams | Studied | Early Dec | Not re-checked yet |
-| HashMap / ConcurrentHashMap internals | Studied | Late Nov | Not re-checked yet |
+| A4.3 HashMap internals | Revised | 26 Dec | Steps correct; add `equals()`, linked list then tree after 8, resize at 0.75 |
+| A4.4 ConcurrentHashMap | Studied | Late Nov | Not re-checked yet |
