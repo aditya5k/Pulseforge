@@ -28,6 +28,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A4.1 Hierarchy and A4.2 ArrayList vs LinkedList](#a41-collections-hierarchy-and-a42-arraylist-vs-linkedlist)
 - [A4.5 How HashSet uses HashMap](#a45-how-hashset-uses-hashmap)
 - [A4.6 TreeMap/TreeSet and A4.9 Comparable vs Comparator](#a46-treemap--treeset-and-a49-comparable-vs-comparator)
+- [A4.7 LinkedHashMap and LRU cache](#a47-linkedhashmap-and-lru-cache)
 - [A4 Collections: HashMap and ConcurrentHashMap](#a4-collections-hashmap-and-concurrenthashmap)
 - [Java 8 Streams](#java-8-streams)
 - [Multithreading basics](#multithreading-basics)
@@ -861,6 +862,49 @@ said TreeSet `add` is O(n) twice (it is O(log n)).
 
 ---
 
+## A4.7 LinkedHashMap and LRU cache
+
+`LinkedHashMap` = a HashMap plus a **doubly linked list** through all entries, so it remembers an order:
+**insertion order** by default, or **access order** if you ask for it.
+
+**LRU (Least Recently Used):** when the cache is full, remove the item **not touched for the longest time**.
+**LFU (Least Frequently Used)** is different: it removes the item used the **fewest times**.
+
+```
+size 3, right end = most recent
+put A, B, C   [A, B, C]
+get A         [B, C, A]     A moves to the recent end
+put D         [C, A, D]     full: B (least recently used) is removed
+```
+
+```java
+public class LRUCache<K, V> extends LinkedHashMap<K, V> {
+    private final int capacity;
+
+    public LRUCache(int capacity) {
+        super(16, 0.75f, true);        // true = ACCESS order: get/put moves the entry to the end
+        this.capacity = capacity;
+    }
+
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+        return size() > capacity;      // called after every put; true = drop the eldest
+    }
+}
+```
+
+All operations are **O(1)**: the hash part finds the key, the linked list moves/removes the entry.
+`extends LinkedHashMap` is inheritance done right (A1.7): the class was designed to be extended via `removeEldestEntry`.
+
+**Interview twist:** "build it without LinkedHashMap" (LeetCode 146) → HashMap + your own doubly linked list.
+
+**Real use:** Redis can evict with LRU when memory is full (`maxmemory-policy allkeys-lru`). PulseForge's Redis cache
+instead expires entries after 10 minutes (`spring.cache.redis.time-to-live=10m`). Caches need a limit because memory is finite.
+
+**Weak spot:** gave "B removed" without the why (`get(A)` made A recent, so B was the oldest untouched).
+
+---
+
 ## A4 Collections: HashMap and ConcurrentHashMap
 
 HashMap stores entries in an array of **buckets**. `hashCode()` picks the bucket, `equals()` finds the exact key inside it.
@@ -986,10 +1030,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.7, LinkedHashMap and LRU cache.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.8, fail-fast vs fail-safe iterators.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
 | A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
 | A4.6 TreeMap / TreeSet | Studied | 26 Dec | Said O(n) twice; it is O(log n) (tree height) |
 | A4.5 HashSet uses HashMap | Revised | 26 Dec | Re-check correct; say "hashCode -> bucket", not only the analogy |
