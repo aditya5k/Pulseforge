@@ -1075,11 +1075,11 @@ Prevent it by always taking locks in the **same order**, or `tryLock` with a tim
 
 ## Progress log
 
-One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.8, fail-fast vs fail-safe iterators.
+One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Next: A4.10, PriorityQueue and ArrayDeque.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| A4.8 Fail-fast vs fail-safe | Studied | 26 Dec | Explain modCount; know CopyOnWriteArrayList |
+| A4.8 Fail-fast vs fail-safe | Revised | 26 Dec | Re-check correct; say "iterator checks modCount on next()" |
 | A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
 | A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
 | A4.6 TreeMap / TreeSet | Studied | 26 Dec | Said O(n) twice; it is O(log n) (tree height) |
