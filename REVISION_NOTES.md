@@ -64,6 +64,9 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B1.1 IoC and DI](#b11-ioc-and-di)
 - [B1.2 Constructor vs setter vs field injection](#b12-constructor-vs-setter-vs-field-injection)
 - [B1.3 @Component vs @Service vs @Repository vs @Controller](#b13-component-vs-service-vs-repository-vs-controller)
+- [B1.4 @Bean vs @Component, @Configuration](#b14-bean-vs-component-configuration)
+- [B1.5 Bean scopes](#b15-bean-scopes)
+- [B1.6 Bean lifecycle](#b16-bean-lifecycle)
 - [Progress log](#progress-log)
 
 ---
@@ -2046,12 +2049,75 @@ All four tell Spring to create a bean. `@Component` is the general one; the othe
 
 ---
 
+## B1.4 @Bean vs @Component, @Configuration
+
+Both create a bean. The difference is **who creates the object**.
+
+| | `@Component` | `@Bean` |
+| --- | --- | --- |
+| Goes on | A class | A method, usually in a `@Configuration` class |
+| Object created by | Spring, by calling the constructor | Your method; Spring keeps what it returns |
+| Use for | Classes you wrote | Library classes, or objects that need setup |
+| Default bean name | Class name: `incidentMapper` | Method name: `passwordEncoder` |
+
+```java
+@Bean
+public PasswordEncoder passwordEncoder() {      // SecurityConfig: a Spring Security class, we can't annotate it
+    return new BCryptPasswordEncoder();
+}
+```
+
+**@Configuration protects singletons:** Spring wraps the class in a CGLIB **proxy**. When one `@Bean` method calls another, the proxy returns the existing bean instead of creating a new object.
+
+If the class has `@Component` instead, there is no such proxy. Example: a `passwordEncoder()` bean, plus two other `@Bean` methods that call `passwordEncoder()` directly = **3 objects** (1 bean + 2 extra). With `@Configuration` it is 1.
+
+**Cleaner:** take the bean as a method parameter, as `authenticationProvider(..., PasswordEncoder passwordEncoder)` does.
+
+**Weak spot:** the 3-objects question was skipped; say "no CGLIB proxy".
+
+---
+
+## B1.5 Bean scopes
+
+A scope says how many objects Spring creates and how long each one lives.
+
+| Scope | How many objects | Use for |
+| --- | --- | --- |
+| `singleton` (default) | One per ApplicationContext | Stateless services, repositories, mappers |
+| `prototype` | A new one each time the bean is requested | Objects that keep state |
+| `request` | One per HTTP request | Data for one request |
+| `session` | One per user session | Shopping cart (not useful in a stateless JWT API) |
+
+- **Spring singleton vs Singleton pattern:** Spring's is one per **container**, per bean definition; the pattern is one per class loader.
+- **Trap, prototype inside a singleton:** the singleton is injected once, so it keeps the **same** prototype object forever. Fix: inject `ObjectProvider<T>` and call `getObject()` each time.
+- Singletons are not automatically thread-safe (A6.12).
+
+---
+
+## B1.6 Bean lifecycle
+
+1. Spring calls the **constructor** (constructor injection happens here).
+2. Setter and field injection.
+3. **`@PostConstruct`** runs: everything is injected.
+4. The **proxy** is created, if needed (`@Transactional`, `@Async`, `@Cacheable`).
+5. The bean is ready and used.
+6. At shutdown, **`@PreDestroy`** runs: close connections, stop threads.
+
+- **Why not do setup in the constructor?** With field or setter injection, dependencies are still `null` there.
+- **Trap:** `@Transactional` on a `@PostConstruct` method does nothing, because the proxy isn't in use yet. For database work at startup use a `CommandLineRunner`, as `AdminSeeder` does: it runs when the whole context is ready.
+- **Trap:** Spring does **not** call `@PreDestroy` on prototype beans.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| B1.6 Bean lifecycle | Studied | — | Quiz to do |
+| B1.5 Bean scopes | Studied | — | Quiz to do |
+| B1.4 @Bean vs @Component | Revised | 27 Dec | `@Component` on a config class: no proxy, so extra objects |
 | B1.3 Stereotype annotations | Revised | 27 Dec | `@Controller` + `ResponseEntity` is still JSON |
 | B1.2 Injection types | Implemented | 27 Dec | Why the field is null: with `new`, Spring isn't involved |
 | B1.1 IoC and DI | Revised | 27 Dec | Own words + `IncidentAnalyzer` example |
