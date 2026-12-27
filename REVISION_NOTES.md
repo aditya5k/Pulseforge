@@ -3,7 +3,7 @@
 Personal revision notes for Java backend interviews, with PulseForge as the example for every topic.
 Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 
-**Last updated:** 26 Dec 2026
+**Last updated:** 27 Dec 2026
 
 ## Contents
 
@@ -61,6 +61,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A7.5 OutOfMemoryError vs StackOverflowError](#a75-outofmemoryerror-vs-stackoverflowerror)
 - [A7.6 Class loading](#a76-class-loading)
 - [A7.7 Strong, soft, weak and phantom references](#a77-strong-soft-weak-and-phantom-references)
+- [B1.1 IoC and DI](#b11-ioc-and-di)
+- [B1.2 Constructor vs setter vs field injection](#b12-constructor-vs-setter-vs-field-injection)
 - [Progress log](#progress-log)
 
 ---
@@ -1965,12 +1967,64 @@ The first is a checked exception from loading a class by name. The second is an 
 
 ---
 
+## B1.1 IoC and DI
+
+- **IoC (Inversion of Control)** is the **principle**: Spring creates, connects and manages your objects, instead of your code using `new`.
+- **DI (Dependency Injection)** is the **technique**: Spring passes a class the objects it needs, usually through the constructor.
+- A **bean** is an object that Spring creates and manages. Beans live in the **ApplicationContext** (the IoC container).
+
+```java
+// Without DI: tightly coupled to one implementation
+private final IncidentAnalyzer analyzer = new FakeIncidentAnalyzer();
+
+// With DI (IncidentAnalysisService, shortened): Spring passes it in
+public IncidentAnalysisService(IncidentAnalyzer analyzer) {
+    this.analyzer = analyzer;
+}
+```
+
+**Why:** loose coupling, easy tests (pass a mock), and the implementation changes with one property (`AI_PROVIDER`).
+
+**What Spring does at startup:** scan for `@Component`, `@Service`, ... → record bean definitions → check conditions → create beans in dependency order → inject → keep them in the ApplicationContext.
+
+| Problem at startup | Exception | Fix |
+| --- | --- | --- |
+| No bean of that type | `NoSuchBeanDefinitionException` | Add the annotation, or check the package and conditions |
+| Two beans of that type | `NoUniqueBeanDefinitionException` | `@Primary` or `@Qualifier` |
+
+**Trap:** an object you create with `new` is **not a bean**. It has no proxy, so `@Transactional`, `@Async` and `@Cacheable` do nothing on it.
+
+**Weak spot:** say it in your own words, with the `IncidentAnalyzer` example.
+
+---
+
+## B1.2 Constructor vs setter vs field injection
+
+| | Constructor | Setter | Field (`@Autowired`) |
+| --- | --- | --- | --- |
+| Can be `final` | Yes | No | No |
+| Object without its dependency | Impossible: you must pass one | Possible | Possible: it is `null` if you use `new` |
+| Unit test without Spring | `new Service(mock)` | Call the setter | Needs reflection or Mockito |
+| Use for | Required dependencies | Optional ones | Avoid |
+
+**Why constructor:** fields can be `final`; the object is never half-built; tests don't need Spring; a constructor with 9 parameters shows that the class does too much; circular dependencies fail at startup.
+
+**Why field injection gives a `NullPointerException` in a test:** `@Autowired` works only when **Spring** creates the object. With `new IncidentService()`, nobody fills the field, so it stays `null` and fails on first use.
+
+With only **one** constructor, `@Autowired` isn't needed.
+
+**Weak spot:** the reason why the field is `null`.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| B1.2 Injection types | Implemented | 27 Dec | Why the field is null: with `new`, Spring isn't involved |
+| B1.1 IoC and DI | Revised | 27 Dec | Own words + `IncidentAnalyzer` example |
 | A5.4 Intermediate vs terminal operations | Revised | 26 Dec | Say `IllegalStateException`; items flow one at a time |
 | A5.2 Method references | Studied | 26 Dec | Name the 4 types |
 | A5.1 Lambdas, functional interfaces | Studied | — | Quiz still to do |
