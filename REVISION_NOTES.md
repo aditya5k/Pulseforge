@@ -63,6 +63,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [A7.7 Strong, soft, weak and phantom references](#a77-strong-soft-weak-and-phantom-references)
 - [B1.1 IoC and DI](#b11-ioc-and-di)
 - [B1.2 Constructor vs setter vs field injection](#b12-constructor-vs-setter-vs-field-injection)
+- [B1.3 @Component vs @Service vs @Repository vs @Controller](#b13-component-vs-service-vs-repository-vs-controller)
 - [Progress log](#progress-log)
 
 ---
@@ -2017,12 +2018,41 @@ With only **one** constructor, `@Autowired` isn't needed.
 
 ---
 
+## B1.3 @Component vs @Service vs @Repository vs @Controller
+
+All four tell Spring to create a bean. `@Component` is the general one; the others are specialised versions with `@Component` inside.
+
+| Annotation | Layer | Anything extra? | PulseForge |
+| --- | --- | --- | --- |
+| `@Component` | Any | No | `IncidentMapper`, `JwtAuthenticationFilter` |
+| `@Service` | Business logic | No, it only shows the purpose | `IncidentService` |
+| `@Repository` | Database | Translates database exceptions into Spring's `DataAccessException` family | See below |
+| `@Controller` | Web | Spring MVC looks here for `@GetMapping` and similar | We use `@RestController` |
+
+- **Why not `@Component` everywhere?** Layers are less clear, and `@WebMvcTest` loads controllers but not `@Service` or plain `@Component` beans.
+- **`IncidentRepository` has no `@Repository`:** it extends `JpaRepository`, so Spring Data creates the implementation and adds exception translation.
+
+**`@RestController` = `@Controller` + `@ResponseBody`.** What a method returns decides the result:
+
+| Method returns | `@Controller` | `@RestController` |
+| --- | --- | --- |
+| `ResponseEntity<T>` | JSON | JSON |
+| A DTO | **Not** JSON: Spring looks for an HTML page | JSON |
+| `String` | Name of an HTML page | The text itself |
+
+`ResponseEntity` works in both because it **is** the full response: status, headers and body.
+
+**Weak spot:** thought `@Controller` always returns HTML.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
+| B1.3 Stereotype annotations | Revised | 27 Dec | `@Controller` + `ResponseEntity` is still JSON |
 | B1.2 Injection types | Implemented | 27 Dec | Why the field is null: with `new`, Spring isn't involved |
 | B1.1 IoC and DI | Revised | 27 Dec | Own words + `IncidentAnalyzer` example |
 | A5.4 Intermediate vs terminal operations | Revised | 26 Dec | Say `IllegalStateException`; items flow one at a time |
