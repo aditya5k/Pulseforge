@@ -70,6 +70,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B1.7 @Primary and @Qualifier](#b17-primary-and-qualifier)
 - [B1.8 Circular dependency](#b18-circular-dependency)
 - [B1.9 AOP proxies and the self-call problem](#b19-aop-proxies-and-the-self-call-problem)
+- [B2.1 Spring vs Spring Boot](#b21-spring-vs-spring-boot)
+- [B2.2 @SpringBootApplication](#b22-springbootapplication)
 - [Progress log](#progress-log)
 
 ---
@@ -2201,13 +2203,45 @@ public class ReportService {
 
 ---
 
+## B2.1 Spring vs Spring Boot
+
+**Spring** is the framework: IoC, DI, MVC, transactions, security. **Spring Boot** is built **on top of** Spring and removes most of the setup.
+
+| | Spring | Spring Boot |
+| --- | --- | --- |
+| Configuration | You write it | Auto-configuration with sensible defaults |
+| Dependencies | You choose each one and matching versions | Starters, with versions managed for you |
+| Server | You deploy a WAR to an external Tomcat | Tomcat is inside the jar |
+| Run | Build, deploy, start the server | `java -jar app.jar` |
+| Production tools | Add your own | Actuator |
+
+**Trap:** Spring Boot doesn't replace Spring. The beans, DI and MVC are still Spring.
+
+---
+
+## B2.2 @SpringBootApplication
+
+It is three annotations in one:
+
+| Annotation | What it does |
+| --- | --- |
+| `@SpringBootConfiguration` | A special `@Configuration`: the class can hold `@Bean` methods |
+| `@EnableAutoConfiguration` | Configures beans from what is on the classpath |
+| `@ComponentScan` | Finds your beans in **this package and the packages below it** |
+
+**Trap:** a class outside the main class's package is not found, so you get `NoSuchBeanDefinitionException`. That is why `PulseforgeApplication` is in the top package, `com.aditya.pulseforge`.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B1.9 AOP proxies | Studied | — | Quiz to do |
+| B2.2 @SpringBootApplication | Studied | — | Quiz to do |
+| B2.1 Spring vs Spring Boot | Studied | — | Quiz to do |
+| B1.9 AOP proxies | Studied | 28 Dec | Explain the proxy and the self-call in own words |
 | B1.8 Circular dependency | Revised | 28 Dec | Why a third class beats `@Lazy`: it removes the cycle |
 | B1.7 @Primary, @Qualifier | Revised | 28 Dec | Name the bean that is injected |
 | B1.6 Bean lifecycle | Revised | 28 Dec | Own words; add the proxy reason |
