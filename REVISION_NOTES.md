@@ -78,6 +78,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B2.6 Startup flow](#b26-startup-flow)
 - [B2.7 Embedded Tomcat](#b27-embedded-tomcat)
 - [B2.8 Actuator](#b28-actuator)
+- [B3.1 REST principles, HTTP methods, idempotency](#b31-rest-principles-http-methods-idempotency)
+- [B3.2 Status codes](#b32-status-codes)
 - [Progress log](#progress-log)
 
 ---
@@ -2359,7 +2361,51 @@ What `SpringApplication.run(PulseforgeApplication.class, args)` does:
 - **Security:** never expose everything (`*`) publicly. `env` and `heapdump` can leak secrets. Allow only `health` without login.
 - **Who uses it:** Kubernetes and load balancers call `health`; Prometheus collects metrics and Grafana draws them.
 
-**PulseForge does not have it yet.** Say "I would add it", not "I use it".
+**PulseForge does not have it yet.** Say "I would add it", not "I use it". Before adding it, note that `SecurityConfig` ends with `anyRequest().permitAll()`, so `/actuator/**` would be open without login: permit only `/actuator/health` and protect the rest.
+
+---
+
+## B3.1 REST principles, HTTP methods, idempotency
+
+**What:** REST is a style for designing APIs. URLs name **things** (resources) and the HTTP **method** says what to do.
+
+- Good: `DELETE /api/incidents/7`. Bad: `POST /deleteIncident?id=7`.
+- Use plural nouns, no verbs: `/api/incidents`, `/api/incidents/7/analysis`.
+- **Stateless:** every request carries all it needs (for us, the JWT). The server keeps no session, so any instance can answer.
+
+| Method | Use | Safe (changes nothing) | Idempotent |
+| --- | --- | --- | --- |
+| `GET` | Read | Yes | Yes |
+| `POST` | Create | No | **No** |
+| `PUT` | Replace the whole resource | No | Yes |
+| `PATCH` | Change some fields | No | Not guaranteed |
+| `DELETE` | Remove | No | Yes |
+
+**Idempotent:** sending the same request many times leaves the server in the **same state** as sending it once.
+
+**DELETE trap:** the first call returns 204 and the second 404, but it is still idempotent. The rule is about the server's **state** (the incident is gone), not the response.
+
+**Why it matters:** if the network fails, the client can safely retry a `PUT` or `DELETE`. Retrying a `POST` can create two incidents. Fix: the client sends a unique **idempotency key** and the server ignores repeats.
+
+---
+
+## B3.2 Status codes
+
+**First digit:** 2xx = success, 4xx = the **client** made a mistake, 5xx = the **server** failed.
+
+| Code | Meaning | PulseForge |
+| --- | --- | --- |
+| 200 OK | Success with a body | `GET`, `PUT`, login |
+| 201 Created | Something was created | `POST /api/incidents`, register |
+| 204 No Content | Success, no body | `DELETE /api/incidents/{id}` |
+| 400 Bad Request | Invalid input | Bean Validation fails |
+| 401 Unauthorized | **Who are you?** No token, or a bad one | `HttpStatusEntryPoint` |
+| 403 Forbidden | **I know you, but not allowed** | A VIEWER sends a `DELETE` |
+| 404 Not Found | Doesn't exist | `ResourceNotFoundException` |
+| 409 Conflict | Clashes with existing data | Deleting a service that still has incidents |
+| 500 Internal Server Error | Bug or unhandled exception | Unexpected errors |
+
+**Trap:** don't return 200 with `"error": "..."` in the body. Clients and monitoring look at the code.
 
 ---
 
@@ -2369,10 +2415,12 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B2.8 Actuator | Not started | — | Notes written; quiz to do |
-| B2.7 Embedded Tomcat | Studied | — | Quiz to do |
+| B3.2 Status codes | Implemented | — | Quiz to do |
+| B3.1 REST, idempotency | Implemented | — | Quiz to do |
+| B2.8 Actuator | Studied | 28 Dec | Don't claim it: not in PulseForge yet |
+| B2.7 Embedded Tomcat | Revised | 28 Dec | Say "same version everywhere" |
 | B2.6 Startup flow | Revised | 28 Dec | Say the full order from memory |
-| B2.5 Properties, profiles | Implemented | 28 Dec | `${AI_PROVIDER:fake}`: `fake` is the default, no error |
+| B2.5 Properties, profiles | Revised | 28 Dec | Default after `:` now correct; profiles not asked yet |
 | B2.4 Starters | Revised | 28 Dec | Starter = libraries; auto-configuration = beans |
 | B2.3 Auto-configuration | Revised | 28 Dec | Use the word "conditions" |
 | B2.2 @SpringBootApplication | Revised | 28 Dec | Say the result: startup fails with `NoSuchBeanDefinitionException` |
