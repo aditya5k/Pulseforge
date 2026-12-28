@@ -69,6 +69,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B1.6 Bean lifecycle](#b16-bean-lifecycle)
 - [B1.7 @Primary and @Qualifier](#b17-primary-and-qualifier)
 - [B1.8 Circular dependency](#b18-circular-dependency)
+- [B1.9 AOP proxies and the self-call problem](#b19-aop-proxies-and-the-self-call-problem)
 - [Progress log](#progress-log)
 
 ---
@@ -2154,14 +2155,61 @@ Field and setter injection could get round it, because Spring can create the obj
 
 ---
 
+## B1.9 AOP proxies and the self-call problem
+
+**AOP (Aspect-Oriented Programming)** keeps repeated code (transactions, caching, security, logging) out of your business methods.
+**How:** Spring puts a **proxy** around the bean. Other beans get the proxy, not the real object.
+
+```text
+Controller → PROXY (begin transaction) → real method → PROXY (commit or roll back)
+```
+
+**These work through proxies:** `@Transactional`, `@Cacheable` / `@CacheEvict`, `@Async`, `@PreAuthorize`.
+
+| Proxy type | How | When |
+| --- | --- | --- |
+| CGLIB | A generated **subclass** of your class | Default in Spring Boot |
+| JDK dynamic proxy | Implements the same **interface** | Only for beans with an interface |
+
+### Self-call problem
+
+```java
+@Service
+public class ReportService {
+    public void createAll() {
+        createOne();              // this.createOne(): skips the proxy, so NO transaction
+    }
+    @Transactional
+    public void createOne() { }
+}
+```
+
+`this` is the real object, not the proxy, so the annotation does nothing. **There is no error**, which makes it hard to find.
+
+**Fix:** move the method to another bean (best), or use `TransactionTemplate` for transactions.
+
+**Also ignored:** `private` and `final` methods (a subclass can't override them), and objects created with `new`.
+
+### AOP words
+
+| Word | Meaning |
+| --- | --- |
+| Aspect | The class that holds the extra code |
+| Advice | The code that runs: `@Before`, `@After`, `@Around` |
+| Pointcut | The rule that says which methods it applies to |
+| Join point | One method call where it can run |
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B1.8 Circular dependency | Studied | — | Quiz to do |
-| B1.7 @Primary, @Qualifier | Studied | — | Quiz to do |
+| B1.9 AOP proxies | Studied | — | Quiz to do |
+| B1.8 Circular dependency | Revised | 28 Dec | Why a third class beats `@Lazy`: it removes the cycle |
+| B1.7 @Primary, @Qualifier | Revised | 28 Dec | Name the bean that is injected |
 | B1.6 Bean lifecycle | Revised | 28 Dec | Own words; add the proxy reason |
 | B1.5 Bean scopes | Revised | 28 Dec | Injected once; fix = `ObjectProvider` |
 | B1.4 @Bean vs @Component | Revised | 27 Dec | `@Component` on a config class: no proxy, so extra objects |
@@ -2176,7 +2224,7 @@ One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1
 | A4.8 Fail-fast vs fail-safe | Revised | 26 Dec | Re-check correct; say "iterator checks modCount on next()" |
 | A4.7 LinkedHashMap, LRU cache | Revised | 26 Dec | Say why B is evicted; LRU ≠ LFU |
 | A4.9 Comparable vs Comparator | Revised | 26 Dec | Took 3 tries; both are interfaces; name compareTo vs compare(a,b) |
-| A4.6 TreeMap / TreeSet | Studied | 26 Dec | O(log n) now correct; still give the why (balanced red-black tree, height about log n) |
+| A4.6 TreeMap / TreeSet | Revised | 28 Dec | O(log n) with the why; add "balanced red-black tree" |
 | A4.5 HashSet uses HashMap | Revised | 26 Dec | Re-check correct; say "hashCode -> bucket", not only the analogy |
 | A4.2 ArrayList vs LinkedList | Revised | 25 Dec | Re-check correct; add cache locality + less memory |
 | A4.1 Collections hierarchy | Revised | 25 Dec | Re-check correct |
