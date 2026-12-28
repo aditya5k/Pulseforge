@@ -76,6 +76,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B2.4 Starters](#b24-starters)
 - [B2.5 Properties, profiles, @Value](#b25-properties-profiles-value)
 - [B2.6 Startup flow](#b26-startup-flow)
+- [B2.7 Embedded Tomcat](#b27-embedded-tomcat)
+- [B2.8 Actuator](#b28-actuator)
 - [Progress log](#progress-log)
 
 ---
@@ -2323,14 +2325,54 @@ What `SpringApplication.run(PulseforgeApplication.class, args)` does:
 
 ---
 
+## B2.7 Embedded Tomcat
+
+**What:** Tomcat is the web server that receives HTTP requests and passes them to Spring MVC. In Spring Boot it is a **library inside your jar**, not a separate program.
+
+| | Old way (WAR) | Spring Boot (jar) |
+| --- | --- | --- |
+| Server | Installed separately | Inside the jar |
+| Start | Copy the WAR to Tomcat | `java -jar app.jar` |
+| Server version | May differ on each machine | Same everywhere |
+| Docker | Needs a Tomcat image | Needs only Java |
+
+**How it handles requests:** one **thread per request** from a pool, 200 threads at most by default (`server.tomcat.threads.max`). When all are busy, new requests wait.
+
+**Why it matters:** a slow call holds its thread. That is why the PulseForge AI analysis runs in a Kafka consumer and not in the HTTP request. The same shared threads are why singleton beans must be stateless.
+
+**Change it:** `server.port=9090`; exclude `spring-boot-starter-tomcat` and add Jetty to switch servers.
+
+---
+
+## B2.8 Actuator
+
+**What:** ready-made endpoints that show how the running app is doing. Add `spring-boot-starter-actuator`.
+
+| Endpoint | Shows |
+| --- | --- |
+| `/actuator/health` | Is the app up? Also checks the database, Redis and disk |
+| `/actuator/metrics` | Memory, request counts, response times |
+| `/actuator/loggers` | Read or change log levels without a restart |
+| `/actuator/env`, `/actuator/beans` | Settings and beans |
+
+- **By default only `health` is open over HTTP.** Open more with `management.endpoints.web.exposure.include=health,metrics`.
+- **Security:** never expose everything (`*`) publicly. `env` and `heapdump` can leak secrets. Allow only `health` without login.
+- **Who uses it:** Kubernetes and load balancers call `health`; Prometheus collects metrics and Grafana draws them.
+
+**PulseForge does not have it yet.** Say "I would add it", not "I use it".
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B2.6 Startup flow | Studied | — | Quiz to do |
-| B2.5 Properties, profiles | Implemented | — | Quiz to do |
+| B2.8 Actuator | Not started | — | Notes written; quiz to do |
+| B2.7 Embedded Tomcat | Studied | — | Quiz to do |
+| B2.6 Startup flow | Revised | 28 Dec | Say the full order from memory |
+| B2.5 Properties, profiles | Implemented | 28 Dec | `${AI_PROVIDER:fake}`: `fake` is the default, no error |
 | B2.4 Starters | Revised | 28 Dec | Starter = libraries; auto-configuration = beans |
 | B2.3 Auto-configuration | Revised | 28 Dec | Use the word "conditions" |
 | B2.2 @SpringBootApplication | Revised | 28 Dec | Say the result: startup fails with `NoSuchBeanDefinitionException` |
