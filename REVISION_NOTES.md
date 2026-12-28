@@ -80,6 +80,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B2.8 Actuator](#b28-actuator)
 - [B3.1 REST principles, HTTP methods, idempotency](#b31-rest-principles-http-methods-idempotency)
 - [B3.2 Status codes](#b32-status-codes)
+- [B3.3 @PathVariable, @RequestParam, @RequestBody](#b33-pathvariable-requestparam-requestbody)
+- [B3.4 ResponseEntity](#b34-responseentity)
 - [Progress log](#progress-log)
 
 ---
@@ -2409,14 +2411,59 @@ What `SpringApplication.run(PulseforgeApplication.class, args)` does:
 
 ---
 
+## B3.3 @PathVariable, @RequestParam, @RequestBody
+
+They say **where in the request** a value comes from.
+
+| Annotation | Reads from | Example | Use for |
+| --- | --- | --- | --- |
+| `@PathVariable` | The path | `/api/incidents/7` | **Which** resource |
+| `@RequestParam` | After the `?` | `/api/incidents?severity=HIGH` | Filters, sorting, paging |
+| `@RequestBody` | The JSON body | `{"title": "..."}` | Data to create or update |
+| `@RequestHeader` | A header | `Authorization: Bearer ...` | Tokens, metadata |
+
+```java
+@PutMapping("/{id}")
+public ResponseEntity<IncidentResponse> updateIncident(
+        @PathVariable Integer id,
+        @Valid @RequestBody IncidentRequest request) { ... }
+```
+
+- `@RequestParam` is **required** by default: a missing one gives 400. Use `required = false` or `defaultValue = "10"`. `getAllIncidents` uses `required = false` for every filter.
+- **How JSON becomes an object:** an `HttpMessageConverter` using Jackson reads the body into the DTO. Broken JSON gives 400.
+- A value of the wrong type (`/api/incidents/abc` for an `Integer`) gives 400.
+- `@RequestBody` can be used only once per method, because there is one body.
+- **Security:** never put passwords or tokens in the URL. URLs are saved in logs and browser history.
+
+---
+
+## B3.4 ResponseEntity
+
+**What:** the full HTTP response: **status + headers + body**. If you return only a DTO, the status is always 200 (unless `@ResponseStatus` changes it).
+
+```java
+return ResponseEntity.ok(dto);                    // 200 + body
+return ResponseEntity.status(201).body(dto);      // 201 + body
+return ResponseEntity.noContent().build();        // 204, no body
+return ResponseEntity.notFound().build();         // 404, no body
+```
+
+- `body(...)` finishes a response that has a body; `build()` finishes one without.
+- `ResponseEntity<Void>` tells the reader there is no body (`deleteIncident`).
+- **Better 201:** `ResponseEntity.created(uri).body(dto)` also sends a `Location` header with the new resource's URL. PulseForge doesn't do this yet.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B3.2 Status codes | Implemented | — | Quiz to do |
-| B3.1 REST, idempotency | Implemented | — | Quiz to do |
+| B3.4 ResponseEntity | Implemented | — | Quiz to do |
+| B3.3 Request annotations | Implemented | — | Quiz to do |
+| B3.2 Status codes | Revised | 28 Dec | 401 vs 403 now correct; 409 not asked yet |
+| B3.1 REST, idempotency | Revised | 28 Dec | Add the idempotency key for POST |
 | B2.8 Actuator | Studied | 28 Dec | Don't claim it: not in PulseForge yet |
 | B2.7 Embedded Tomcat | Revised | 28 Dec | Say "same version everywhere" |
 | B2.6 Startup flow | Revised | 28 Dec | Say the full order from memory |
