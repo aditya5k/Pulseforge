@@ -74,6 +74,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B2.2 @SpringBootApplication](#b22-springbootapplication)
 - [B2.3 Auto-configuration](#b23-auto-configuration)
 - [B2.4 Starters](#b24-starters)
+- [B2.5 Properties, profiles, @Value](#b25-properties-profiles-value)
+- [B2.6 Startup flow](#b26-startup-flow)
 - [Progress log](#progress-log)
 
 ---
@@ -2279,14 +2281,58 @@ It is three annotations in one:
 
 ---
 
+## B2.5 Properties, profiles, @Value
+
+**What:** settings live outside the code, so the same jar runs on a laptop, in tests and in production.
+
+```properties
+spring.datasource.password=${DB_PASSWORD}
+app.admin.email=${ADMIN_EMAIL:}
+app.ai.provider=${AI_PROVIDER:fake}
+```
+
+| Syntax | If the environment variable is missing |
+| --- | --- |
+| `${DB_PASSWORD}` | Startup fails: could not resolve placeholder |
+| `${ADMIN_EMAIL:}` | Empty string |
+| `${AI_PROVIDER:fake}` | `fake` |
+
+**Read a value:** `@Value("${app.admin.email}") String adminEmail` in a constructor (`AdminSeeder`). For a group of related settings use `@ConfigurationProperties(prefix = "app.ai")`: type-safe and can be validated.
+
+**Profiles:** `application-dev.properties` and `application-prod.properties` hold the differences. Turn one on with `spring.profiles.active=prod`. `@Profile("dev")` creates a bean only in that profile.
+
+**Who wins (highest first):** command line → environment variables → `application-prod.properties` → `application.properties`.
+
+**PulseForge:** no profiles yet. Tests use their own `src/test/resources/application.properties` with H2. Secrets come from environment variables, never from git.
+
+---
+
+## B2.6 Startup flow
+
+What `SpringApplication.run(PulseforgeApplication.class, args)` does:
+
+1. **Prepares the environment:** properties, environment variables, active profiles.
+2. **Creates the ApplicationContext**, the container for beans.
+3. **Finds the beans:** component scan + auto-configuration (bean definitions only).
+4. **Creates the singletons** and injects dependencies; proxies are added here.
+5. **Starts Tomcat** on port 8080.
+6. **Runs `CommandLineRunner`s:** `AdminSeeder`.
+7. **Ready:** `ApplicationReadyEvent`.
+
+**Why it matters:** a missing bean or a wrong password fails at startup, not on the first request. Read the **last `Caused by:`** first, because it holds the real reason.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B2.4 Starters | Studied | — | Quiz to do |
-| B2.3 Auto-configuration | Implemented | — | Quiz to do |
+| B2.6 Startup flow | Studied | — | Quiz to do |
+| B2.5 Properties, profiles | Implemented | — | Quiz to do |
+| B2.4 Starters | Revised | 28 Dec | Starter = libraries; auto-configuration = beans |
+| B2.3 Auto-configuration | Revised | 28 Dec | Use the word "conditions" |
 | B2.2 @SpringBootApplication | Revised | 28 Dec | Say the result: startup fails with `NoSuchBeanDefinitionException` |
 | B2.1 Spring vs Spring Boot | Revised | 28 Dec | Boot is built on Spring, doesn't replace it |
 | B1.9 AOP proxies | Revised | 28 Dec | Add: `this` is the real object; no error; fix = another bean |
