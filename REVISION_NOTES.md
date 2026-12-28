@@ -82,6 +82,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B3.2 Status codes](#b32-status-codes)
 - [B3.3 @PathVariable, @RequestParam, @RequestBody](#b33-pathvariable-requestparam-requestbody)
 - [B3.4 ResponseEntity](#b34-responseentity)
+- [B3.5 DispatcherServlet request flow](#b35-dispatcherservlet-request-flow)
+- [B3.6 Bean Validation](#b36-bean-validation)
 - [Progress log](#progress-log)
 
 ---
@@ -2454,15 +2456,66 @@ return ResponseEntity.notFound().build();         // 404, no body
 
 ---
 
+## B3.5 DispatcherServlet request flow
+
+**What:** the `DispatcherServlet` is the **front controller**: every request that Spring MVC handles goes through this one servlet, which finds the right method and calls it.
+
+`POST /api/incidents`, step by step:
+
+1. **Tomcat** receives the request and gives it a thread.
+2. **Filters** run, including `JwtAuthenticationFilter`. No valid token → 401, and the controller is never reached.
+3. **DispatcherServlet** asks the **HandlerMapping**: "which method handles `POST /api/incidents`?"
+4. The **HandlerAdapter** prepares the arguments: JSON → `IncidentRequest` (Jackson), then `@Valid` checks it.
+5. The controller method runs (`@PreAuthorize` is checked by its proxy first) → service → repository.
+6. The returned object becomes JSON, and the response goes back through the filters.
+
+**If something throws:** the DispatcherServlet looks for an `@ExceptionHandler`, here in `GlobalExceptionHandler`.
+
+**Trap:** an exception thrown inside a **filter** does not reach `@RestControllerAdvice`, because the request hasn't got to the DispatcherServlet yet.
+
+**Trap:** step 4 is before step 5, so a VIEWER who sends invalid JSON data gets 400, not 403.
+
+---
+
+## B3.6 Bean Validation
+
+**What:** rules on the DTO fields, checked **before** your controller method runs.
+
+```java
+@NotBlank(message = "Incident title is required")
+@Size(max = 200, message = "Incident title must not exceed 200 characters")
+private String title;
+
+@NotNull(message = "Severity is required")
+private IncidentSeverity severity;
+```
+
+| Annotation | `null` | `""` | `"   "` | Use for |
+| --- | --- | --- | --- | --- |
+| `@NotNull` | Rejects | Allows | Allows | Any type |
+| `@NotEmpty` | Rejects | Rejects | Allows | Strings, collections |
+| `@NotBlank` | Rejects | Rejects | Rejects | Strings only |
+
+**What happens on failure:** `@Valid` finds an error → `MethodArgumentNotValidException` → `GlobalExceptionHandler` → **400** with a map of field → message.
+
+- **Forget `@Valid` on the parameter and nothing is checked**, with no error.
+- For a nested object, put `@Valid` on that field too.
+- `@Size` and `@Email` allow `null`; add `@NotNull` or `@NotBlank` if the field is required.
+- Keep the database constraints too (`NOT NULL`, `UNIQUE`): validation gives good messages, the database is the last line of defence.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B3.4 ResponseEntity | Implemented | — | Quiz to do |
-| B3.3 Request annotations | Implemented | — | Quiz to do |
-| B3.2 Status codes | Revised | 28 Dec | 401 vs 403 now correct; 409 not asked yet |
+| B3.6 Bean Validation | Implemented | — | Quiz to do |
+| B3.5 DispatcherServlet flow | Studied | — | Quiz to do |
+| B3.4 ResponseEntity | Implemented | 28 Dec | Returning only the DTO gives 200, not 201 |
+| B3.3 Request annotations | Revised | 28 Dec | `@RequestParam` is required by default |
+| B3.2 Status codes | Revised | 28 Dec | 401 vs 403 correct; missed 409 for a conflict |
 | B3.1 REST, idempotency | Revised | 28 Dec | Add the idempotency key for POST |
 | B2.8 Actuator | Studied | 28 Dec | Don't claim it: not in PulseForge yet |
 | B2.7 Embedded Tomcat | Revised | 28 Dec | Say "same version everywhere" |
