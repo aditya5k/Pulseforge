@@ -84,6 +84,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B3.4 ResponseEntity](#b34-responseentity)
 - [B3.5 DispatcherServlet request flow](#b35-dispatcherservlet-request-flow)
 - [B3.6 Bean Validation](#b36-bean-validation)
+- [B3.7 @RestControllerAdvice and @ExceptionHandler](#b37-restcontrolleradvice-and-exceptionhandler)
+- [B3.8 DTO vs entity](#b38-dto-vs-entity)
 - [Progress log](#progress-log)
 
 ---
@@ -2505,17 +2507,67 @@ private IncidentSeverity severity;
 
 ---
 
+## B3.7 @RestControllerAdvice and @ExceptionHandler
+
+**What:** one class that turns exceptions into error responses for **all** controllers. No try-catch in each controller, and every error has the same JSON shape (`ErrorResponse`).
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) { ... }   // 404
+}
+```
+
+| PulseForge handles | Status |
+| --- | --- |
+| `ResourceNotFoundException` | 404 |
+| `MethodArgumentNotValidException` | 400 + a message per field |
+| `DataIntegrityViolationException` | 409 (raw database message is only logged) |
+| `ResponseStatusException` | The status inside it (401, 409) |
+
+- **Most specific handler wins:** a handler for `ResourceNotFoundException` beats one for `RuntimeException`.
+- `@RestControllerAdvice` = `@ControllerAdvice` + `@ResponseBody`.
+- Exceptions thrown in a **filter** are not caught here (B3.5).
+- Never send stack traces or SQL messages to the client: they leak table names and internals.
+
+**Gap in PulseForge:** no handler for other exceptions, so an unexpected bug returns Spring Boot's default 500 JSON, in a different shape.
+
+**Trap when adding `@ExceptionHandler(Exception.class)`:** it also catches the `AccessDeniedException` from `@PreAuthorize`, so a 403 would become a 500. Add a separate handler for `AccessDeniedException` that returns 403.
+
+---
+
+## B3.8 DTO vs entity
+
+**What:** an **entity** matches a database table. A **DTO** (Data Transfer Object) matches what the API receives or returns.
+
+**Why never return entities:**
+
+1. **Security:** `User` has a `password` hash. The DTO simply doesn't have that field.
+2. **Input safety:** if a client could send a whole `User`, they could add `"role": "ADMIN"` (**mass assignment**). `RegisterRequest` has no role field.
+3. **Endless JSON:** two entities that point at each other loop until a `StackOverflowError`.
+4. **Lazy loading:** turning a lazy field into JSON after the session is closed throws `LazyInitializationException`.
+5. **Freedom to change:** rename a column without breaking the clients.
+
+**Where to convert:** in a mapper. PulseForge has hand-written `IncidentMapper` and `MonitoredServiceMapper`. MapStruct generates the same code at compile time.
+
+**Downside:** more classes and mapping code. Worth it for anything public.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B3.6 Bean Validation | Implemented | — | Quiz to do |
-| B3.5 DispatcherServlet flow | Studied | — | Quiz to do |
-| B3.4 ResponseEntity | Implemented | 28 Dec | Returning only the DTO gives 200, not 201 |
+| B3.8 DTO vs entity | Implemented | — | Quiz to do |
+| B3.7 @RestControllerAdvice | Implemented | — | Quiz to do |
+| B3.6 Bean Validation | Revised | 28 Dec | Know what happens on failure, and without `@Valid` |
+| B3.5 DispatcherServlet flow | Revised | 28 Dec | Say the full flow from memory |
+| B3.4 ResponseEntity | Revised | 28 Dec | Returning only the DTO gives 200, not 201 |
 | B3.3 Request annotations | Revised | 28 Dec | `@RequestParam` is required by default |
-| B3.2 Status codes | Revised | 28 Dec | 401 vs 403 correct; missed 409 for a conflict |
+| B3.2 Status codes | Revised | 28 Dec | 401 vs 403 correct; 409 correct on 2nd try, add the why |
 | B3.1 REST, idempotency | Revised | 28 Dec | Add the idempotency key for POST |
 | B2.8 Actuator | Studied | 28 Dec | Don't claim it: not in PulseForge yet |
 | B2.7 Embedded Tomcat | Revised | 28 Dec | Say "same version everywhere" |
