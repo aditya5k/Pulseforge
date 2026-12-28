@@ -3,7 +3,7 @@
 Personal revision notes for Java backend interviews, with PulseForge as the example for every topic.
 Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 
-**Last updated:** 27 Dec 2026
+**Last updated:** 28 Dec 2026
 
 ## Contents
 
@@ -67,6 +67,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B1.4 @Bean vs @Component, @Configuration](#b14-bean-vs-component-configuration)
 - [B1.5 Bean scopes](#b15-bean-scopes)
 - [B1.6 Bean lifecycle](#b16-bean-lifecycle)
+- [B1.7 @Primary and @Qualifier](#b17-primary-and-qualifier)
+- [B1.8 Circular dependency](#b18-circular-dependency)
 - [Progress log](#progress-log)
 
 ---
@@ -2109,14 +2111,59 @@ A scope says how many objects Spring creates and how long each one lives.
 
 ---
 
+## B1.7 @Primary and @Qualifier
+
+**Problem:** two beans of one type → `NoUniqueBeanDefinitionException`, and the app doesn't start.
+
+| | `@Primary` | `@Qualifier("name")` |
+| --- | --- | --- |
+| Goes on | The bean | The place where it is injected |
+| Meaning | "Use me by default" | "I want exactly this one" |
+| If both are used | Loses | **Wins** |
+
+```java
+@Component @Primary
+class EmailSender implements NotificationSender { }
+
+@Component
+class SmsSender implements NotificationSender { }
+
+public AlertService(NotificationSender sender) { }                             // EmailSender
+public OtpService(@Qualifier("smsSender") NotificationSender sender) { }       // SmsSender
+```
+
+- With neither, Spring tries to match the **parameter name** to a bean name (`smsSender`) before it fails.
+- To get all of them, inject `List<NotificationSender>` or `Map<String, NotificationSender>` (bean name → bean).
+
+**PulseForge** needs neither: `@ConditionalOnProperty` registers only **one** `IncidentAnalyzer`. Use a condition when only one should exist; use `@Primary` / `@Qualifier` when both must exist together.
+
+---
+
+## B1.8 Circular dependency
+
+**What:** A needs B and B needs A. With constructor injection neither can be created first, so startup fails with `BeanCurrentlyInCreationException`.
+
+Field and setter injection could get round it, because Spring can create the objects first and connect them later. Spring Boot **blocks that by default since 2.6**.
+
+**Fixes, best first:**
+
+1. **Move the shared code to a third class** that both use. A cycle usually means the responsibilities are mixed up.
+2. **Use an event:** A publishes, B listens, so A doesn't know B. PulseForge: `IncidentService` publishes `IncidentCreatedEvent` and doesn't know the Kafka publisher.
+3. `@Lazy` on one parameter: Spring injects a proxy and finds the real bean on first use. A workaround, not a fix.
+4. `spring.main.allow-circular-references=true`: only for old code.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B1.6 Bean lifecycle | Studied | — | Quiz to do |
-| B1.5 Bean scopes | Studied | — | Quiz to do |
+| B1.8 Circular dependency | Studied | — | Quiz to do |
+| B1.7 @Primary, @Qualifier | Studied | — | Quiz to do |
+| B1.6 Bean lifecycle | Revised | 28 Dec | Own words; add the proxy reason |
+| B1.5 Bean scopes | Revised | 28 Dec | Injected once; fix = `ObjectProvider` |
 | B1.4 @Bean vs @Component | Revised | 27 Dec | `@Component` on a config class: no proxy, so extra objects |
 | B1.3 Stereotype annotations | Revised | 27 Dec | `@Controller` + `ResponseEntity` is still JSON |
 | B1.2 Injection types | Implemented | 27 Dec | Why the field is null: with `new`, Spring isn't involved |
