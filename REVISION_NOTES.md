@@ -72,6 +72,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B1.9 AOP proxies and the self-call problem](#b19-aop-proxies-and-the-self-call-problem)
 - [B2.1 Spring vs Spring Boot](#b21-spring-vs-spring-boot)
 - [B2.2 @SpringBootApplication](#b22-springbootapplication)
+- [B2.3 Auto-configuration](#b23-auto-configuration)
+- [B2.4 Starters](#b24-starters)
 - [Progress log](#progress-log)
 
 ---
@@ -2233,15 +2235,61 @@ It is three annotations in one:
 
 ---
 
+## B2.3 Auto-configuration
+
+**What:** Spring Boot creates beans for you, based on the **libraries on the classpath**, your **properties**, and the **beans you already defined**.
+
+**How:**
+
+1. `@EnableAutoConfiguration` reads a list of auto-configuration classes from the jars (`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`).
+2. Each class has **conditions**. Only the ones that match create beans.
+
+| Condition | Applies when |
+| --- | --- |
+| `@ConditionalOnClass` | A class is on the classpath |
+| `@ConditionalOnMissingBean` | **You** haven't defined that bean yourself |
+| `@ConditionalOnProperty` | A property has a certain value |
+
+**Your bean wins:** auto-configuration steps back when you define your own.
+
+**PulseForge:**
+
+- We never wrote a `KafkaTemplate` bean. Boot creates it, and `IncidentEventPublisher` injects it.
+- We defined our own `SecurityFilterChain`, so Boot's default login setup is not used.
+- We use the same idea: `@ConditionalOnProperty(name = "app.ai.provider", ...)` picks the analyzer.
+
+**See what was applied and why:** start with `--debug` and read the conditions report. **Turn one off:** `@SpringBootApplication(exclude = ...)`.
+
+---
+
+## B2.4 Starters
+
+**What:** one dependency that brings a tested group of libraries.
+
+| Starter in PulseForge | Brings |
+| --- | --- |
+| `spring-boot-starter-webmvc` | Spring MVC, embedded Tomcat, JSON (Jackson) |
+| `spring-boot-starter-data-jpa` | Spring Data JPA, Hibernate, HikariCP, transactions |
+| `spring-boot-starter-security` | Spring Security |
+| `spring-boot-starter-validation` | Bean Validation (Hibernate Validator) |
+
+**Versions:** `spring-boot-starter-parent` manages versions that work together, so most dependencies need no `<version>`. Libraries it doesn't know, such as `jjwt`, need one.
+
+**Starter vs auto-configuration:** the starter puts the **libraries** on the classpath; auto-configuration sees them and creates the **beans**.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B2.2 @SpringBootApplication | Studied | — | Quiz to do |
-| B2.1 Spring vs Spring Boot | Studied | — | Quiz to do |
-| B1.9 AOP proxies | Studied | 28 Dec | Explain the proxy and the self-call in own words |
+| B2.4 Starters | Studied | — | Quiz to do |
+| B2.3 Auto-configuration | Implemented | — | Quiz to do |
+| B2.2 @SpringBootApplication | Revised | 28 Dec | Say the result: startup fails with `NoSuchBeanDefinitionException` |
+| B2.1 Spring vs Spring Boot | Revised | 28 Dec | Boot is built on Spring, doesn't replace it |
+| B1.9 AOP proxies | Revised | 28 Dec | Add: `this` is the real object; no error; fix = another bean |
 | B1.8 Circular dependency | Revised | 28 Dec | Why a third class beats `@Lazy`: it removes the cycle |
 | B1.7 @Primary, @Qualifier | Revised | 28 Dec | Name the bean that is injected |
 | B1.6 Bean lifecycle | Revised | 28 Dec | Own words; add the proxy reason |
