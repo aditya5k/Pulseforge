@@ -94,6 +94,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B4.3 Dirty checking, save() vs saveAndFlush()](#b43-dirty-checking-save-vs-saveandflush)
 - [B4.4 Relationships, owning side, mappedBy](#b44-relationships-owning-side-mappedby)
 - [B4.5 Lazy vs eager, LazyInitializationException](#b45-lazy-vs-eager-lazyinitializationexception)
+- [B4.6 N+1 problem](#b46-n1-problem)
+- [B4.7 Derived queries, @Query, JPQL vs native SQL](#b47-derived-queries-query-jpql-vs-native-sql)
 - [Progress log](#progress-log)
 
 ---
@@ -2768,14 +2770,62 @@ private List<Incident> incidents = new ArrayList<>();
 
 ---
 
+## B4.6 N+1 problem
+
+**What:** 1 query loads a list, then **one more query for each item** to load its related entity.
+
+`GET /api/incidents` with 10 incidents from 10 different services, without a fix:
+
+```text
+SELECT * FROM incidents LIMIT 10;                    -- 1
+SELECT * FROM monitored_services WHERE id = 1;       -- +1 for each service
+SELECT * FROM monitored_services WHERE id = 2;       -- ... 10 more = 11 queries
+```
+
+**Why it happens:** `service` is lazy, and the mapper calls `incident.getService().getName()` for every incident. (Incidents that share a service reuse it from the persistence context.)
+
+**How to notice it:** turn on `spring.jpa.show-sql=true` and look for the same `SELECT` repeated.
+
+| Fix | Example |
+| --- | --- |
+| `@EntityGraph` (PulseForge) | `@EntityGraph(attributePaths = "service")` on `findAll(spec, pageable)` |
+| `JOIN FETCH` | `@Query("SELECT i FROM Incident i JOIN FETCH i.service")` |
+| Batch loading | `@BatchSize(size = 20)` or `hibernate.default_batch_fetch_size`: loads 20 at a time with `IN (...)` |
+
+- **Trap: `EAGER` does not fix it.** For JPQL and Specification queries, Hibernate still runs an extra query per service.
+- **Trap:** `JOIN FETCH` of a **collection** together with paging makes Hibernate page in memory. Use batch loading for collections.
+
+---
+
+## B4.7 Derived queries, @Query, JPQL vs native SQL
+
+| Way | Example | Use for |
+| --- | --- | --- |
+| **Derived query** | `findByEmail(String email)`, `existsByService_Id(...)` | Simple conditions: Spring reads the method name |
+| **JPQL** with `@Query` | `SELECT i FROM Incident i WHERE i.severity = :severity` | Joins and longer conditions |
+| **Native SQL** | `@Query(value = "SELECT * FROM incidents ...", nativeQuery = true)` | Database-specific features |
+| **Specification** | `hasSeverity(...).and(...)` | Optional filters |
+
+**JPQL vs SQL:** JPQL uses **class and field** names (`Incident`, `i.startedAt`); SQL uses **table and column** names (`incidents`, `started_at`). JPQL works with any database; native SQL may not.
+
+- **SQL injection:** use parameters (`:severity`). Never join user text into a query string.
+- For `UPDATE` / `DELETE` with `@Query`, add `@Modifying` and run it in a transaction. It skips the persistence context, so loaded entities can be out of date.
+- A wrong field name in a derived query or in JPQL fails at **startup**; a mistake in native SQL normally fails when it runs.
+
+**PulseForge** uses derived queries, `@EntityGraph` and Specifications. It has no `@Query` yet, so don't claim one.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B4.5 Lazy vs eager | Implemented | — | Quiz to do |
-| B4.4 Relationships, mappedBy | Implemented | — | Quiz to do |
+| B4.7 Queries | Implemented | — | Quiz to do |
+| B4.6 N+1 problem | Implemented | — | Quiz to do |
+| B4.5 Lazy vs eager | Revised | 29 Dec | Mixed them up at first; tell the `analyzeIncident()` story in full sentences |
+| B4.4 Relationships, mappedBy | Revised | 29 Dec | Explain `mappedBy` in own words |
 | B4.3 Dirty checking | Revised | 29 Dec | Correct after a hint; say "dirty checking" |
 | B4.2 Entity lifecycle | Revised | 29 Dec | Know the persistence context and first-level cache |
 | B4.1 JPA vs Hibernate | Revised | 29 Dec | Say it directly: Spring Data JPA uses Hibernate underneath |
