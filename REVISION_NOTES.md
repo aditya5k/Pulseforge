@@ -90,6 +90,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B3.10 Filter vs interceptor](#b310-filter-vs-interceptor)
 - [B3.11 API versioning](#b311-api-versioning)
 - [B4.1 JPA vs Hibernate vs Spring Data JPA](#b41-jpa-vs-hibernate-vs-spring-data-jpa)
+- [B4.2 Entity lifecycle](#b42-entity-lifecycle)
+- [B4.3 Dirty checking, save() vs saveAndFlush()](#b43-dirty-checking-save-vs-saveandflush)
 - [Progress log](#progress-log)
 
 ---
@@ -2663,15 +2665,60 @@ IncidentRepository → Spring Data JPA → JPA (EntityManager) → Hibernate →
 
 ---
 
+## B4.2 Entity lifecycle
+
+**Persistence context:** Hibernate's working memory for one transaction. It holds the entities being tracked. It is also the **first-level cache**: loading the same id twice in one transaction runs one query.
+
+| State | Meaning | Example |
+| --- | --- | --- |
+| **Transient** | New object, Hibernate doesn't know it, no row | `new Incident()` |
+| **Managed** | Tracked: changes are saved automatically | After `save()` of a new entity, or `findById()` inside a transaction |
+| **Detached** | Has a row, but is no longer tracked | After the transaction ends |
+| **Removed** | Will be deleted at commit | After `delete()` |
+
+```text
+new → TRANSIENT → save → MANAGED → transaction ends → DETACHED → save (merge) → MANAGED copy
+                            └→ delete → REMOVED
+```
+
+**Trap:** changing a **detached** entity does nothing to the database until you save it.
+
+---
+
+## B4.3 Dirty checking, save() vs saveAndFlush()
+
+**Dirty checking:** when an entity is loaded, Hibernate keeps a snapshot of its values. Before commit it compares, and writes an `UPDATE` for the entities that changed. No `save()` needed.
+
+**PulseForge has both cases:**
+
+| Method | `@Transactional`? | Is `save()` needed? |
+| --- | --- | --- |
+| `IncidentService.updateIncident()` | Yes | No: the entity stays **managed**, dirty checking would do it. `save()` is harmless |
+| `MonitoredServiceService.updateService()` | No | **Yes**: the entity is **detached** after `findById()`, so without `save()` the change is lost |
+
+**Flush** = send the waiting SQL to the database. **Commit** = make it permanent. After a flush you can still roll back.
+
+| | `save()` | `saveAndFlush()` |
+| --- | --- | --- |
+| SQL is sent | Later: at commit, or before a query that needs it | Now |
+| Use for | Almost always | When you need a constraint error now, or run native SQL next |
+
+- **Exception:** with `GenerationType.IDENTITY` (PulseForge), `save()` of a **new** entity runs the `INSERT` at once, because MySQL creates the id.
+- `save()` calls `persist` for a new entity and `merge` for an existing one. `merge` returns the managed copy, so use the **returned** object.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B4.1 JPA vs Hibernate | Studied | — | Quiz to do |
-| B3.11 API versioning | Not started | — | Notes written; quiz to do |
-| B3.10 Filter vs interceptor | Studied | 29 Dec | Give the why; JWT filter identifies, doesn't block |
+| B4.3 Dirty checking | Studied | — | Quiz to do |
+| B4.2 Entity lifecycle | Studied | — | Quiz to do |
+| B4.1 JPA vs Hibernate | Revised | 29 Dec | Say it directly: Spring Data JPA uses Hibernate underneath |
+| B3.11 API versioning | Revised | 29 Dec | Know what counts as a breaking change |
+| B3.10 Filter vs interceptor | Revised | 29 Dec | Correct on the 2nd try; re-check cold |
 | B3.9 Pagination, Specifications | Revised | 29 Dec | Why pages: speed and memory |
 | B3.8 DTO vs entity | Revised | 29 Dec | Say "password hash" and mass assignment |
 | B3.7 @RestControllerAdvice | Revised | 29 Dec | Fix for the broad handler: add one for `AccessDeniedException` |
