@@ -88,6 +88,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B3.8 DTO vs entity](#b38-dto-vs-entity)
 - [B3.9 Pagination, sorting and Specifications](#b39-pagination-sorting-and-specifications)
 - [B3.10 Filter vs interceptor](#b310-filter-vs-interceptor)
+- [B3.11 API versioning](#b311-api-versioning)
+- [B4.1 JPA vs Hibernate vs Spring Data JPA](#b41-jpa-vs-hibernate-vs-spring-data-jpa)
 - [Progress log](#progress-log)
 
 ---
@@ -2619,14 +2621,58 @@ Tomcat → FILTER → DispatcherServlet → INTERCEPTOR → Controller
 
 ---
 
+## B3.11 API versioning
+
+**What:** running an old and a new version of an API at the same time, so a **breaking change** doesn't break existing clients.
+
+| Style | Example | Notes |
+| --- | --- | --- |
+| **URL path** (most common) | `/api/v1/incidents` | Clear, easy to test and cache |
+| Request parameter | `/api/incidents?version=1` | Simple, easy to forget |
+| Header | `X-API-Version: 1` | Clean URL, harder to test in a browser |
+| Media type | `Accept: application/vnd.pulseforge.v1+json` | Closest to REST theory, most complex |
+
+- **Breaking:** removing or renaming a field, changing its type, making an optional input required.
+- **Not breaking:** adding a new response field, a new endpoint or an optional parameter. No new version needed.
+- Announce an end date for the old version, then remove it.
+- Spring Framework 7 (Spring Boot 4) has built-in support: `@GetMapping(version = "1")`.
+
+**PulseForge has no versioning yet:** paths are `/api/incidents`. Say "I would use `/api/v1` because it is the clearest for clients".
+
+---
+
+## B4.1 JPA vs Hibernate vs Spring Data JPA
+
+| | What it is | Example |
+| --- | --- | --- |
+| **JPA** (Jakarta Persistence) | A **specification**: interfaces and annotations, no working code | `@Entity`, `@Id`, `EntityManager` |
+| **Hibernate** | An **implementation** of JPA: it creates and runs the SQL | `Session`, dirty checking |
+| **Spring Data JPA** | A **layer on top**: writes repositories for you | `JpaRepository`, `findByEmail` |
+
+```text
+IncidentRepository → Spring Data JPA → JPA (EntityManager) → Hibernate → JDBC → MySQL
+```
+
+**Think of it as:** JPA is the interface, Hibernate is the class that implements it, Spring Data JPA saves you from writing the calls.
+
+**ORM (Object-Relational Mapping):** class ↔ table, object ↔ row, field ↔ column.
+
+**Why use JPA annotations and not Hibernate's own?** The code isn't tied to one implementation (EclipseLink is another).
+
+**Trap:** Spring Data JPA does **not** replace Hibernate. It still needs a JPA implementation underneath.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B3.10 Filter vs interceptor | Studied | — | Quiz to do |
-| B3.9 Pagination, Specifications | Implemented | — | Quiz to do |
+| B4.1 JPA vs Hibernate | Studied | — | Quiz to do |
+| B3.11 API versioning | Not started | — | Notes written; quiz to do |
+| B3.10 Filter vs interceptor | Studied | 29 Dec | Give the why; JWT filter identifies, doesn't block |
+| B3.9 Pagination, Specifications | Revised | 29 Dec | Why pages: speed and memory |
 | B3.8 DTO vs entity | Revised | 29 Dec | Say "password hash" and mass assignment |
 | B3.7 @RestControllerAdvice | Revised | 29 Dec | Fix for the broad handler: add one for `AccessDeniedException` |
 | B3.6 Bean Validation | Revised | 28 Dec | Know what happens on failure, and without `@Valid` |
