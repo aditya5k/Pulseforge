@@ -92,6 +92,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B4.1 JPA vs Hibernate vs Spring Data JPA](#b41-jpa-vs-hibernate-vs-spring-data-jpa)
 - [B4.2 Entity lifecycle](#b42-entity-lifecycle)
 - [B4.3 Dirty checking, save() vs saveAndFlush()](#b43-dirty-checking-save-vs-saveandflush)
+- [B4.4 Relationships, owning side, mappedBy](#b44-relationships-owning-side-mappedby)
+- [B4.5 Lazy vs eager, LazyInitializationException](#b45-lazy-vs-eager-lazyinitializationexception)
 - [Progress log](#progress-log)
 
 ---
@@ -2708,14 +2710,74 @@ new → TRANSIENT → save → MANAGED → transaction ends → DETACHED → sav
 
 ---
 
+## B4.4 Relationships, owning side, mappedBy
+
+| Annotation | Meaning | Example |
+| --- | --- | --- |
+| `@ManyToOne` | Many of these belong to one | Many incidents → one service |
+| `@OneToMany` | One has many | One service → many incidents |
+| `@OneToOne` | One to one | One incident → one analysis |
+| `@ManyToMany` | Many on both sides, uses a join table | Students ↔ courses |
+
+```java
+// Incident: the OWNING side, because its table has the foreign key
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "service_id")
+private MonitoredService service;
+```
+
+**Owning side** = the side whose field controls the **foreign key** column. In one-to-many it is the "many" side.
+
+**mappedBy** goes on the **other** (inverse) side and names the owning field. Example, not in PulseForge:
+
+```java
+@OneToMany(mappedBy = "service")
+private List<Incident> incidents = new ArrayList<>();
+```
+
+- **Trap:** Hibernate writes the foreign key only from the owning side. `service.getIncidents().add(incident)` alone saves nothing in `service_id`; you must call `incident.setService(service)`.
+- **Without `mappedBy`** Hibernate treats them as two separate relationships and creates an extra join table.
+- **Cascade** (`CascadeType.ALL`): what you do to the parent is also done to the children. `orphanRemoval = true`: a child removed from the list is deleted.
+
+**PulseForge is unidirectional:** `Incident` knows its service, but the service has no list. Simpler, no endless JSON, and no risk of loading thousands of incidents. To get them, query with paging: `GET /api/incidents?serviceId=3`.
+
+---
+
+## B4.5 Lazy vs eager, LazyInitializationException
+
+| | Lazy | Eager |
+| --- | --- | --- |
+| Loads the related entity | Only when you use it | Always, right away |
+| Default for | `@OneToMany`, `@ManyToMany` | `@ManyToOne`, `@OneToOne` |
+
+**Memory line:** ends in "ToMany" → lazy. Ends in "ToOne" → eager.
+
+**How lazy works:** Hibernate puts a **proxy** in the field. The first call, such as `incident.getService().getName()`, runs the SQL.
+
+**Best practice:** make everything `LAZY` and load what you need per query. Eager can't be switched off later.
+
+**LazyInitializationException:** you use a lazy field after the session is closed, so the proxy can't run its SQL.
+
+| Fix | |
+| --- | --- |
+| Load it in the same query: `@EntityGraph` or `JOIN FETCH` | Best |
+| Convert to a DTO inside the `@Transactional` method | Good: `getIncidentById` does this |
+| Change to `EAGER` or turn on `open-in-view` | Avoid: hides the problem and costs queries |
+
+**PulseForge:** `analyzeIncident()` is not `@Transactional`, so a lazy `service` would fail there. It uses `findWithServiceById()`, which has `@EntityGraph(attributePaths = "service")`.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B4.3 Dirty checking | Studied | — | Quiz to do |
-| B4.2 Entity lifecycle | Studied | — | Quiz to do |
+| B4.5 Lazy vs eager | Implemented | — | Quiz to do |
+| B4.4 Relationships, mappedBy | Implemented | — | Quiz to do |
+| B4.3 Dirty checking | Revised | 29 Dec | Correct after a hint; say "dirty checking" |
+| B4.2 Entity lifecycle | Revised | 29 Dec | Know the persistence context and first-level cache |
 | B4.1 JPA vs Hibernate | Revised | 29 Dec | Say it directly: Spring Data JPA uses Hibernate underneath |
 | B3.11 API versioning | Revised | 29 Dec | Know what counts as a breaking change |
 | B3.10 Filter vs interceptor | Revised | 29 Dec | Correct on the 2nd try; re-check cold |
