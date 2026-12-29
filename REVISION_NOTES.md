@@ -3,7 +3,7 @@
 Personal revision notes for Java backend interviews, with PulseForge as the example for every topic.
 Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 
-**Last updated:** 28 Dec 2026
+**Last updated:** 29 Dec 2026
 
 ## Contents
 
@@ -86,6 +86,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B3.6 Bean Validation](#b36-bean-validation)
 - [B3.7 @RestControllerAdvice and @ExceptionHandler](#b37-restcontrolleradvice-and-exceptionhandler)
 - [B3.8 DTO vs entity](#b38-dto-vs-entity)
+- [B3.9 Pagination, sorting and Specifications](#b39-pagination-sorting-and-specifications)
+- [B3.10 Filter vs interceptor](#b310-filter-vs-interceptor)
 - [Progress log](#progress-log)
 
 ---
@@ -2555,14 +2557,78 @@ public class GlobalExceptionHandler {
 
 ---
 
+## B3.9 Pagination, sorting and Specifications
+
+### Pagination
+
+**What:** return one page of rows, not the whole table. **Why:** 1,000,000 rows would fill the memory and be slow.
+
+`GET /api/incidents?page=0&size=10&sort=createdAt,desc` → Spring fills a `Pageable` → SQL `ORDER BY created_at DESC LIMIT 10 OFFSET 0`.
+
+- Pages start at **0**, not 1.
+- `@PageableDefault(size = 10, sort = "createdAt", direction = DESC)` is used when the client sends nothing.
+
+| | `Page` | `Slice` |
+| --- | --- | --- |
+| Knows the total | Yes | No, only "is there a next page?" |
+| Extra `COUNT` query | Yes | No |
+| Use for | Page numbers | Infinite scroll |
+
+**Deep pages are slow:** `OFFSET 100000` still reads and throws away 100,000 rows. Fix: **keyset pagination**, `WHERE id < lastSeenId ORDER BY id DESC LIMIT 10`.
+
+**PulseForge:** returns `PageResponse<T>`, not Spring's `Page`, so the JSON stays stable if Spring changes its class.
+
+### Specifications
+
+**What:** small filter conditions in Java that can be combined into one query.
+**Why:** 4 optional filters have 16 combinations. Without this you would need many `findBySeverityAndStatus...` methods.
+
+```java
+Specification.where(IncidentSpecification.hasSeverity(severity))
+        .and(IncidentSpecification.hasStatus(status))
+        .and(IncidentSpecification.hasEnvironment(environment))
+        .and(IncidentSpecification.hasServiceId(serviceId));
+```
+
+- A filter the client didn't send returns `null`, which means "no condition".
+- The repository must extend `JpaSpecificationExecutor<Incident>`.
+- Values are sent as parameters, so it is safe from SQL injection.
+
+---
+
+## B3.10 Filter vs interceptor
+
+Both run code around a request. The difference is **where**.
+
+```text
+Tomcat → FILTER → DispatcherServlet → INTERCEPTOR → Controller
+```
+
+| | Filter | Interceptor |
+| --- | --- | --- |
+| Belongs to | Servlet container (Tomcat) | Spring MVC |
+| Runs | Before the DispatcherServlet | After it, before the controller |
+| Knows which controller method will run | No | **Yes** (`handler`) |
+| Applies to | Every request | Only requests Spring MVC handles |
+| Methods | `doFilter` | `preHandle`, `postHandle`, `afterCompletion` |
+| Use for | Security, CORS, compression | Logging or timing per controller method, locale |
+
+**PulseForge:** `JwtAuthenticationFilter` is a filter, because Spring Security itself is a chain of filters and must decide **before** the controller is reached. It extends `OncePerRequestFilter` so it runs once per request. There is no interceptor.
+
+**Trap:** a filter must call `filterChain.doFilter(request, response)`, or the request stops there and never reaches the controller.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B3.8 DTO vs entity | Implemented | — | Quiz to do |
-| B3.7 @RestControllerAdvice | Implemented | — | Quiz to do |
+| B3.10 Filter vs interceptor | Studied | — | Quiz to do |
+| B3.9 Pagination, Specifications | Implemented | — | Quiz to do |
+| B3.8 DTO vs entity | Revised | 29 Dec | Say "password hash" and mass assignment |
+| B3.7 @RestControllerAdvice | Revised | 29 Dec | Fix for the broad handler: add one for `AccessDeniedException` |
 | B3.6 Bean Validation | Revised | 28 Dec | Know what happens on failure, and without `@Valid` |
 | B3.5 DispatcherServlet flow | Revised | 28 Dec | Say the full flow from memory |
 | B3.4 ResponseEntity | Revised | 28 Dec | Returning only the DTO gives 200, not 201 |
