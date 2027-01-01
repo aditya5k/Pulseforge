@@ -97,6 +97,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B4.6 N+1 problem](#b46-n1-problem)
 - [B4.7 Derived queries, @Query, JPQL vs native SQL](#b47-derived-queries-query-jpql-vs-native-sql)
 - [B4.8 ddl-auto and migrations](#b48-ddl-auto-and-migrations)
+- [B4.9 Optimistic vs pessimistic locking](#b49-optimistic-vs-pessimistic-locking)
+- [B4.10 open-in-view](#b410-open-in-view)
 - [Progress log](#progress-log)
 
 ---
@@ -2840,16 +2842,63 @@ SELECT * FROM monitored_services WHERE id = 2;       -- ... 10 more = 11 queries
 
 ---
 
+## B4.9 Optimistic vs pessimistic locking
+
+**Problem (lost update):** two people load incident 7 at the same time. Asha saves, then Ravi saves. Asha's change is silently overwritten.
+
+| | Optimistic | Pessimistic |
+| --- | --- | --- |
+| Idea | Conflicts are rare: check when saving | Conflicts are likely: lock the row first |
+| How | A `@Version` column | `@Lock(LockModeType.PESSIMISTIC_WRITE)` = `SELECT ... FOR UPDATE` |
+| Others | Can work, but the later save fails | Must wait to change or lock that row |
+| Risk | The user has to retry | Waiting, deadlocks |
+| Use for | Most web apps, editing forms | Money, last seat, stock |
+
+```java
+@Version
+private Integer version;
+```
+
+```sql
+UPDATE incidents SET title = ?, version = 6 WHERE id = 7 AND version = 5
+```
+
+If someone else already saved, the version is no longer 5, so **0 rows** change and Spring throws `ObjectOptimisticLockingFailureException`. Return **409 Conflict**.
+
+**Follow-up:** `@Version` alone protects transactions that overlap. If two users have the same form open for minutes, the client must also send back the version it read, and the service must compare it.
+
+**PulseForge** has no `@Version` yet. Say "I would add it".
+
+---
+
+## B4.10 open-in-view
+
+**What:** keeps the Hibernate session open for the **whole web request**, until the response is written. Spring Boot's default is `true`; PulseForge sets `false`.
+
+| | `true` (default) | `false` (PulseForge) |
+| --- | --- | --- |
+| Session ends | After the response is written | When the transaction ends |
+| Lazy field used in the controller | Works, runs hidden SQL | `LazyInitializationException` |
+| Database connection | Can be held for the whole request | Released sooner |
+
+**Why `false`:** queries stay in the service, N+1 problems show up early instead of hiding, and slow requests don't hold connections.
+
+**What it asks of you:** convert to a DTO inside the `@Transactional` service method, or load what you need with `@EntityGraph`.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B4.8 ddl-auto | Studied | — | Quiz to do |
-| B4.7 Queries | Implemented | 1 Jan | JPQL vs native and SQL injection skipped |
-| B4.6 N+1 problem | Implemented | 1 Jan | 20 items = **21** queries, not 20; name `@EntityGraph` |
-| B4.5 Lazy vs eager | Implemented | 1 Jan | Mixed up again: `@ManyToOne` default is **eager** |
+| B4.10 open-in-view | Implemented | — | Quiz to do |
+| B4.9 Locking | Studied | — | Quiz to do |
+| B4.8 ddl-auto | Revised | 1 Jan | Add the alternative: Flyway + `validate` |
+| B4.7 Queries | Implemented | 1 Jan | Know the fix for SQL injection: parameters |
+| B4.6 N+1 problem | Revised | 1 Jan | Say the cause; name `@EntityGraph` |
+| B4.5 Lazy vs eager | Implemented | 1 Jan | Needs one correct cold answer: `@ManyToOne` default is **eager** |
 | B4.4 Relationships, mappedBy | Revised | 29 Dec | Explain `mappedBy` in own words |
 | B4.3 Dirty checking | Revised | 29 Dec | Correct after a hint; say "dirty checking" |
 | B4.2 Entity lifecycle | Revised | 29 Dec | Know the persistence context and first-level cache |
