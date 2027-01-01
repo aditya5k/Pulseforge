@@ -101,6 +101,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B4.10 open-in-view](#b410-open-in-view)
 - [B5.1 ACID](#b51-acid)
 - [B5.2 @Transactional: how it works and where to put it](#b52-transactional-how-it-works-and-where-to-put-it)
+- [B5.3 Propagation: REQUIRED, REQUIRES_NEW](#b53-propagation-required-requires_new)
+- [B5.4 Rollback rules](#b54-rollback-rules)
 - [Progress log](#progress-log)
 
 ---
@@ -2929,14 +2931,59 @@ Controller → PROXY: begin → createIncident() → commit
 
 ---
 
+## B5.3 Propagation: REQUIRED, REQUIRES_NEW
+
+**What:** decides what happens when a `@Transactional` method is called while a transaction is **already running**.
+
+| | `REQUIRED` (default) | `REQUIRES_NEW` |
+| --- | --- | --- |
+| A transaction is running | Joins it | Pauses it and starts its own |
+| None is running | Starts one | Starts one |
+| The outer one rolls back later | Inner work is rolled back too | Inner work **stays saved** |
+| Use for | Almost everything | An audit or error log that must survive a failure |
+
+```java
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public void saveAuditLog(String message) { ... }
+```
+
+- **Trap:** the `REQUIRES_NEW` method must be in **another bean**. A self-call skips the proxy, so no new transaction starts.
+- **Trap:** it needs a **second** database connection while the first one waits. Under load this can use up the pool.
+- **Trap:** with `REQUIRED`, if the inner method throws a `RuntimeException` and the outer one catches it, the shared transaction is already marked for rollback. The commit fails with `UnexpectedRollbackException`.
+
+**PulseForge** uses only the default, `REQUIRED`.
+
+---
+
+## B5.4 Rollback rules
+
+| The method throws | Default result |
+| --- | --- |
+| Unchecked: `RuntimeException` or `Error` | **Rollback** |
+| Checked: `IOException`, `Exception` | **Commit** |
+
+```java
+@Transactional(rollbackFor = Exception.class)   // roll back for checked ones too
+```
+
+**Why:** Spring treats a checked exception as an expected result that the caller can handle, and an unchecked one as a real failure.
+
+**Trap:** catching the exception inside the method and not rethrowing it means the proxy never sees it, so the transaction **commits**.
+
+**PulseForge:** `ResourceNotFoundException` and `AiAnalysisException` extend `RuntimeException`, so they trigger a rollback by default.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B5.2 @Transactional proxy | Implemented | — | Quiz to do |
-| B5.1 ACID | Studied | — | Quiz to do |
+| B5.4 Rollback rules | Studied | — | Quiz to do |
+| B5.3 Propagation | Not started | — | Notes written; quiz to do |
+| B5.2 @Transactional proxy | Revised | 1 Jan | Say "a self-call skips the proxy" |
+| B5.1 ACID | Revised | 1 Jan | Explain C, I and D in own words |
 | B4.10 open-in-view | Revised | 1 Jan | Second reason: connections released sooner |
 | B4.9 Locking | Revised | 1 Jan | PulseForge has no `@Version`: "I would add it" |
 | B4.8 ddl-auto | Revised | 1 Jan | Add the alternative: Flyway + `validate` |
