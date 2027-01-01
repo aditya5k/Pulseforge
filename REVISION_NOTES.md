@@ -99,6 +99,8 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B4.8 ddl-auto and migrations](#b48-ddl-auto-and-migrations)
 - [B4.9 Optimistic vs pessimistic locking](#b49-optimistic-vs-pessimistic-locking)
 - [B4.10 open-in-view](#b410-open-in-view)
+- [B5.1 ACID](#b51-acid)
+- [B5.2 @Transactional: how it works and where to put it](#b52-transactional-how-it-works-and-where-to-put-it)
 - [Progress log](#progress-log)
 
 ---
@@ -2887,16 +2889,58 @@ If someone else already saved, the version is no longer 5, so **0 rows** change 
 
 ---
 
+## B5.1 ACID
+
+**Transaction:** several database steps treated as **one unit**. Example: move 500 from Asha to Ravi = take 500 from Asha + add 500 to Ravi.
+
+| Letter | Meaning | In the example |
+| --- | --- | --- |
+| **A**tomicity | All steps happen, or none | If adding to Ravi fails, Asha gets the 500 back |
+| **C**onsistency | The data follows the rules before and after | A rule such as "balance can't be negative" still holds |
+| **I**solation | Transactions running together don't disturb each other | Nobody sees the money missing halfway |
+| **D**urability | After commit, it survives a crash | The server restarts and the transfer is still there |
+
+**Trap:** atomicity is about one transaction (all or nothing). Isolation is about **several** transactions at the same time.
+
+---
+
+## B5.2 @Transactional: how it works and where to put it
+
+**How:** Spring wraps the bean in a **proxy** (B1.9).
+
+```text
+Controller → PROXY: begin → createIncident() → commit
+                              └ RuntimeException → rollback, and the exception goes on to the caller
+```
+
+**Where:** on **service** methods. One service method is usually one business action, and it may call several repositories. In the controller it would be open too long; on each repository call it would be several separate transactions.
+
+**When it does not work (no error, no warning):**
+
+| Case | Why |
+| --- | --- |
+| Self-call: `this.save()` from the same class | Skips the proxy |
+| `private` method | The proxy can't override it |
+| Object made with `new` | Not a bean, so no proxy |
+
+**Without it:** each repository call is its own short transaction. If the second one fails, the first stays saved.
+
+**PulseForge:** `createIncident`, `updateIncident`, `deleteIncident`, `deleteService` and `register` are `@Transactional`; `getAllIncidents`, `getIncidentById` and `getAnalysis` use `readOnly = true`.
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B4.10 open-in-view | Implemented | — | Quiz to do |
-| B4.9 Locking | Studied | — | Quiz to do |
+| B5.2 @Transactional proxy | Implemented | — | Quiz to do |
+| B5.1 ACID | Studied | — | Quiz to do |
+| B4.10 open-in-view | Revised | 1 Jan | Second reason: connections released sooner |
+| B4.9 Locking | Revised | 1 Jan | PulseForge has no `@Version`: "I would add it" |
 | B4.8 ddl-auto | Revised | 1 Jan | Add the alternative: Flyway + `validate` |
-| B4.7 Queries | Implemented | 1 Jan | Know the fix for SQL injection: parameters |
+| B4.7 Queries | Implemented | 1 Jan | SQL injection fix is the **parameter**, not JPQL itself |
 | B4.6 N+1 problem | Revised | 1 Jan | Say the cause; name `@EntityGraph` |
 | B4.5 Lazy vs eager | Implemented | 1 Jan | Needs one correct cold answer: `@ManyToOne` default is **eager** |
 | B4.4 Relationships, mappedBy | Revised | 29 Dec | Explain `mappedBy` in own words |
