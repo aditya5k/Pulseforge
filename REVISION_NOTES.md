@@ -3,7 +3,7 @@
 Personal revision notes for Java backend interviews, with PulseForge as the example for every topic.
 Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 
-**Last updated:** 29 Dec 2026
+**Last updated:** 1 Jan 2027
 
 ## Contents
 
@@ -96,6 +96,7 @@ Ticks and status for all 185 topics live in the Interview prep tracker sheet.
 - [B4.5 Lazy vs eager, LazyInitializationException](#b45-lazy-vs-eager-lazyinitializationexception)
 - [B4.6 N+1 problem](#b46-n1-problem)
 - [B4.7 Derived queries, @Query, JPQL vs native SQL](#b47-derived-queries-query-jpql-vs-native-sql)
+- [B4.8 ddl-auto and migrations](#b48-ddl-auto-and-migrations)
 - [Progress log](#progress-log)
 
 ---
@@ -2816,15 +2817,39 @@ SELECT * FROM monitored_services WHERE id = 2;       -- ... 10 more = 11 queries
 
 ---
 
+## B4.8 ddl-auto and migrations
+
+**What:** `spring.jpa.hibernate.ddl-auto` decides what Hibernate does to your **tables** at startup.
+
+| Value | What it does | Use for |
+| --- | --- | --- |
+| `none` | Nothing | Production |
+| `validate` | Checks that the tables match the entities; the app fails to start if not | Production |
+| `update` | Adds missing tables and columns | Local development |
+| `create` | Drops and creates the tables at startup: **data is lost** | Experiments |
+| `create-drop` | Same, and drops them again at shutdown | Tests |
+
+**Why not `update` in production?**
+
+1. It never removes or renames. Rename a field and you get a **new empty column**; the old data stays in the old one.
+2. There is no record of what changed, no review and no rollback.
+
+**Use a migration tool instead:** Flyway or Liquibase. You write numbered SQL files, such as `V2__add_priority.sql`. Each runs once, in order, and is recorded in a history table. Then set `ddl-auto=validate`.
+
+**PulseForge** uses `update` and has no Flyway. Say: "I use `update` locally; for production I would add Flyway and switch to `validate`."
+
+---
+
 ## Progress log
 
 One topic is interview-ready (A1.4). Eight OOP topics are at Revised; section A1 (OOP) is complete. Section A2 (String & basics) done. Section A3 (Exceptions) done. Section A4 (Collections) done. Notes for all of A5, A6 and A7 are written, ready to revise; most of those topics are not quizzed yet, so written does not mean Revised.
 
 | Topic | Status | Last checked | What to fix |
 | --- | --- | --- | --- |
-| B4.7 Queries | Implemented | — | Quiz to do |
-| B4.6 N+1 problem | Implemented | — | Quiz to do |
-| B4.5 Lazy vs eager | Revised | 29 Dec | Mixed them up at first; tell the `analyzeIncident()` story in full sentences |
+| B4.8 ddl-auto | Studied | — | Quiz to do |
+| B4.7 Queries | Implemented | 1 Jan | JPQL vs native and SQL injection skipped |
+| B4.6 N+1 problem | Implemented | 1 Jan | 20 items = **21** queries, not 20; name `@EntityGraph` |
+| B4.5 Lazy vs eager | Implemented | 1 Jan | Mixed up again: `@ManyToOne` default is **eager** |
 | B4.4 Relationships, mappedBy | Revised | 29 Dec | Explain `mappedBy` in own words |
 | B4.3 Dirty checking | Revised | 29 Dec | Correct after a hint; say "dirty checking" |
 | B4.2 Entity lifecycle | Revised | 29 Dec | Know the persistence context and first-level cache |
